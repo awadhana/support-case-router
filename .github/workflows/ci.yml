@@ -1,8 +1,6 @@
 name: CI
 
-on:
-  push:
-  pull_request:
+on: [push, pull_request]
 
 jobs:
   checks:
@@ -33,7 +31,7 @@ jobs:
           CLICKHOUSE_DB: support
           CLICKHOUSE_USER: support_app
           CLICKHOUSE_PASSWORD: local-dev-only
-          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: '1'
         ports:
           - 8123:8123
         options: >-
