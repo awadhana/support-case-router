@@ -4,7 +4,7 @@ import { DateTime } from 'luxon';
 import { z } from 'zod';
 import { HttpError, notFound, validate } from '../http/errors.js';
 import { toClickHouse, toIso } from '../http/time.js';
-import { SKILLS } from '../import/catalogue.js';
+import { SKILL_CATALOGUE, SKILLS } from '../import/catalogue.js';
 import type { AccountRepo } from '../repos/accounts.js';
 import type { CaseRepo, CaseView } from '../repos/cases.js';
 import type { RoutingService } from '../routing/service.js';
@@ -67,6 +67,9 @@ export interface CaseRouteDeps {
 /** #30: list cases with their current owner, and create a case that is routed once (DL-10). */
 export function registerCaseRoutes(app: FastifyInstance, deps: CaseRouteDeps): void {
   const { cases, accounts, routing, clock, allowFutureCases } = deps;
+
+  /** The skill catalogue, for forms that pick skills. */
+  app.get('/api/skills', () => ({ skills: SKILL_CATALOGUE }));
 
   app.get('/api/cases', async () => ({ cases: (await cases.list()).map(toCaseDto) }));
 

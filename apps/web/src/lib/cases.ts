@@ -52,3 +52,33 @@ const UTC = new Intl.DateTimeFormat('en-GB', {
 
 /** An instant as "17 Mar 2027, 15:30 UTC" (DL-38: times are UTC and say so). */
 export const formatUtc = (iso: string): string => `${UTC.format(new Date(iso))} UTC`;
+
+/** The new case form as the user fills it in. */
+export interface CaseForm {
+  accountId: string;
+  title: string;
+  /** '' until one is chosen. */
+  severity: string;
+  skills: string[];
+  /** A `datetime-local` value read as UTC; '' means now. */
+  receivedAt: string;
+}
+
+/** What is missing, by the API's field name, so API errors land under the same fields. */
+export function validateCaseForm(form: CaseForm): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (form.accountId === '') errors.accountId = 'Choose an account.';
+  if (form.title.trim() === '') errors.title = 'Enter a title.';
+  if (form.severity === '') errors.severity = 'Choose a severity.';
+  if (form.skills.length === 0) errors.requiredSkills = 'Choose at least one skill.';
+  return errors;
+}
+
+/** The body for `POST /api/cases`. Without a received time the server uses its clock (DL-25). */
+export const toCaseBody = (form: CaseForm): Record<string, unknown> => ({
+  accountId: form.accountId,
+  title: form.title.trim(),
+  severity: Number(form.severity),
+  requiredSkills: form.skills,
+  ...(form.receivedAt === '' ? {} : { receivedAt: `${form.receivedAt}:00Z` }),
+});

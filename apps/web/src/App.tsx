@@ -5,12 +5,12 @@ import { ToastProvider } from './components/Toast.js';
 import { ApiError } from './lib/api.js';
 import { CasesPage } from './pages/CasesPage.js';
 import { ComponentsPage } from './pages/ComponentsPage.js';
+import { NewCasePage } from './pages/NewCasePage.js';
 import {
   AgentsPage,
   AvailabilityPage,
   CaseDetailPage,
   ManagerPage,
-  NewCasePage,
   NotFoundPage,
 } from './pages/placeholders.js';
 

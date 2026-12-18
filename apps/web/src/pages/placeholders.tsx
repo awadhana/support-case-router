@@ -23,13 +23,6 @@ function Placeholder({ title, lead, hint }: { title: string; lead: string; hint:
   );
 }
 
-export const NewCasePage = () => (
-  <Placeholder
-    title="New case"
-    lead="Create a case and see at once where it went."
-    hint="The form comes with task #41."
-  />
-);
 export const CaseDetailPage = () => (
   <Placeholder
     title="Routing explanation"

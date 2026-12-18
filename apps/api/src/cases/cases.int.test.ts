@@ -92,6 +92,14 @@ describe('accounts API (#30)', () => {
 });
 
 describe('cases API (#30)', () => {
+  it('lists the skill catalogue for the new case form', async () => {
+    const res = await call('GET', '/api/skills');
+    expect(res.statusCode).toBe(200);
+    const { skills } = res.json<{ skills: { skill: string; label: string }[] }>();
+    expect(skills).toHaveLength(8);
+    expect(skills).toContainEqual({ skill: 'kafka-integration', label: 'Kafka integration' });
+  });
+
   const sev1 = () => ({
     accountId: granite.id,
     title: 'Replica out of sync',
