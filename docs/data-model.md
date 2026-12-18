@@ -375,6 +375,6 @@ This tells a manager whether cases are blocked by shifts, time off, severity per
 
 ## Limitations
 
-- **Last write wins on concurrent edits.** Two managers editing the same agent at once both insert a new version, and the higher `version` silently wins. There is no optimistic locking in v1.
+- **One API instance.** Edits are checked against `expectedVersion` and written as current version + 1 under a per-record lock in the API process (DL-21, DL-22). ClickHouse has no compare-and-set, so a second API instance would need a shared lock before concurrent edits are safe again.
 - **FINAL at scale.** `FINAL` gets slower as versioned tables grow. At thousands of agents the fix is a scheduled `OPTIMIZE ... FINAL`, or reading current state from a materialised "latest" table.
 - **No case lifecycle.** Cases are routed once at creation (DL-10). There is no status (open, solved), reassignment workflow or SLA tracking in v1, and load counts assignments made, not open cases held.

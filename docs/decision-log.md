@@ -26,6 +26,16 @@ Where the brief is silent, the decision is made here. Code follows this log; if 
 | DL-18 | 7-day window | "Last 7 days" is `[now - 7 days, now)`. "Least recently assigned" uses the agent's latest assignment at any time; never assigned counts as least recent. |
 | DL-19 | Score and ties | Ranking compares the whole-number skill total (sum of proficiencies over the required skills, missing = 0), so a tie is exact and rounding cannot break one. The score shown is total / (5 x required skills), not rounded; only the UI rounds it to a whole percent. |
 | DL-20 | Engine boundaries | The engine returns what to notify (`AGENT_WEBHOOK` or `ESCALATION_CHANNEL`, urgent or not) and the routing service sends it. The config hash is worked out by the caller and copied into the record. |
+| DL-21 | Versions | An edit or delete writes a new row with `version` = current version + 1. Imported and seeded rows start at 1. |
+| DL-22 | Concurrent edits | `PUT` and `DELETE` on agents, accounts and time off must send `expectedVersion`. If the stored version differs, the API returns 409 `VERSION_CONFLICT` with the current version in `details` and writes nothing. The check and the write run under a per-record lock in the API process, so v1 assumes one API instance. |
+| DL-23 | Deletes | A delete writes a row with `is_deleted = 1`. Deleted agents leave lists, availability and routing; past decisions keep their name snapshot. |
+| DL-24 | Case ids | New cases get `CASE-` plus 6 random characters from `A-Z` and `2-9` (e.g. `CASE-7K2QXM`), checked against existing ids. Seed ids (`S1`, `C01`) stay as they are. |
+| DL-25 | Received time | `receivedAt` is optional on a new case and defaults to the server clock. A time more than 5 minutes ahead of the clock is rejected (400 `VALIDATION_FAILED`) unless `ALLOW_FUTURE_CASES=true`, which only `.env.example` sets, so the 2027 scenario week can be replayed locally. |
+| DL-26 | Error codes | 400 `VALIDATION_FAILED` (`details`: list of `{ path, message }`), 404 `NOT_FOUND`, 409 `CONFLICT` for a duplicate agent email or account name, 409 `VERSION_CONFLICT` (DL-22). All in `{ error: { code, message, details } }`. |
+| DL-27 | Time off input | Either ISO instants with an offset, or whole dates (`YYYY-MM-DD`) read in the agent's zone with the end date included (DL-04). Start must be before end. |
+| DL-28 | Availability range | One request covers at most 14 days. |
+| DL-29 | Mock webhook | Notifications are mocked in-process, with no network call. The row is stored with `status = 'MOCKED'` and a JSON payload holding the case, the agent, the urgent flag and the summary. |
+| DL-30 | Routing config | The config is canonical JSON (sorted keys), currently `{"emeaL1Sev2CutoffMinute":900}`. Its hash is SHA-256 hex, and it is written to `routing_configs` at startup. |
 
 ## Data issues
 

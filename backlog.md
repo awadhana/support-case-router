@@ -217,7 +217,8 @@ Parent: #5 | P0 | S | 0.3 h | Above line
 Create, edit, list and search agents, including skills and severities.
 
 - [ ] CRUD endpoints with zod validation on every input, and validation errors list the failing fields in `details`
-- [ ] An edit inserts a new version, and reads use `FINAL`
+- [ ] An edit inserts version + 1, and reads use `FINAL` (DL-21)
+- [ ] Edits and deletes send `expectedVersion`; a stale one gets 409 `VERSION_CONFLICT` and writes nothing (DL-22)
 - [ ] Search and filter by name, email, level, region and skill
 - [ ] Every API error uses `{ error: { code, message, details } }` (one shared handler), and `GET /health` reports API and ClickHouse status
 
