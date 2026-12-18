@@ -7,10 +7,9 @@ import { AgentsPage } from './pages/AgentsPage.js';
 import { AvailabilityPage } from './pages/AvailabilityPage.js';
 import { CaseDetailPage } from './pages/CaseDetailPage.js';
 import { CasesPage } from './pages/CasesPage.js';
-import { ComponentsPage } from './pages/ComponentsPage.js';
 import { ManagerPage } from './pages/ManagerPage.js';
 import { NewCasePage } from './pages/NewCasePage.js';
-import { NotFoundPage } from './pages/placeholders.js';
+import { NotFoundPage } from './pages/NotFoundPage.js';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -38,7 +37,6 @@ export function App() {
               <Route path="agents" element={<AgentsPage />} />
               <Route path="availability" element={<AvailabilityPage />} />
               <Route path="manager" element={<ManagerPage />} />
-              <Route path="components" element={<ComponentsPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
