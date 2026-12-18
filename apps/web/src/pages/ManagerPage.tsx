@@ -6,8 +6,10 @@ import { Card } from '../components/Card.js';
 import { Field, inputClass } from '../components/Field.js';
 import { PageHeader } from '../components/PageHeader.js';
 import { EmptyState, QueryState } from '../components/States.js';
+import { Table } from '../components/Table.js';
 import { api } from '../lib/api.js';
 import { reasonLabel } from '../lib/explanation.js';
+import { criticalityLabel } from '../lib/labels.js';
 import { addDays, rangeFromUrl, SCENARIO_WEEK, weekOf } from '../lib/week.js';
 
 interface Load {
@@ -25,6 +27,10 @@ interface Exclusions {
   reasons: { reason: string; exclusions: number; cases: number; agents: number }[];
 }
 
+interface Escalations {
+  cells: { criticality: number; hour: number; cases: number; escalated: number; rate: number }[];
+}
+
 const plural = (n: number, one: string) => `${String(n)} ${one}${n === 1 ? '' : 's'}`;
 
 function Tile({ label, value, hint }: { label: string; value: number; hint: string }) {
@@ -37,7 +43,7 @@ function Tile({ label, value, hint }: { label: string; value: number; hint: stri
   );
 }
 
-/** #43: how the load is spread (Q1) and why agents were left out (Q2), for a date range. */
+/** #43, #37: load (Q1), exclusion reasons (Q2) and escalation rate (Q3), for a date range. */
 export function ManagerPage() {
   const [params, setParams] = useSearchParams();
   const { first, last } = rangeFromUrl(params);
@@ -51,6 +57,11 @@ export function ManagerPage() {
   const exclusions = useQuery({
     queryKey: ['analytics', 'exclusions', range],
     queryFn: () => api.get<Exclusions>(`/api/analytics/exclusions?${range}`),
+    placeholderData: (previous) => previous,
+  });
+  const escalations = useQuery({
+    queryKey: ['analytics', 'escalations', range],
+    queryFn: () => api.get<Escalations>(`/api/analytics/escalations?${range}`),
     placeholderData: (previous) => previous,
   });
   const setRange = (from: string, to: string) => {
@@ -258,6 +269,57 @@ export function ManagerPage() {
                 </>
               );
             }}
+          </QueryState>
+        </Card>
+        <Card title="Escalation rate by criticality and hour">
+          <QueryState
+            query={escalations}
+            loadingLabel="Loading the escalation rates"
+            isEmpty={(d) => d.cells.length === 0}
+            empty={
+              <EmptyState
+                title="No case was routed in this range"
+                hint="Each hour of the day that had a case appears here, with the share that was escalated."
+              />
+            }
+          >
+            {(data) => (
+              <>
+                <div className="-mx-6">
+                  <Table
+                    caption="Escalation rate by account criticality and hour of the day"
+                    columns={['Criticality', 'Hour (UTC)', 'Cases', 'Escalated', 'Rate']}
+                  >
+                    {data.cells.map((c) => (
+                      <tr key={`${String(c.criticality)}-${String(c.hour)}`}>
+                        <td>{criticalityLabel(c.criticality)}</td>
+                        <td className="tabular-nums">{String(c.hour).padStart(2, '0')}:00</td>
+                        <td className="tabular-nums">{c.cases}</td>
+                        <td className="tabular-nums">{c.escalated}</td>
+                        <td>
+                          <span className="flex items-center gap-3">
+                            <span className="w-10 tabular-nums">{Math.round(c.rate * 100)}%</span>
+                            <span
+                              aria-hidden="true"
+                              className="flex h-3 w-32 overflow-hidden rounded bg-canvas"
+                            >
+                              <span
+                                className="bg-danger/70"
+                                style={{ width: `${String(c.rate * 100)}%` }}
+                              />
+                            </span>
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </Table>
+                </div>
+                <p className="mt-5 text-small text-ink-faint">
+                  A case counts once, by its latest decision, in the hour it was received. Hours
+                  with no case are not listed.
+                </p>
+              </>
+            )}
           </QueryState>
         </Card>
       </div>
