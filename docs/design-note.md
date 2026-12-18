@@ -12,7 +12,7 @@
 
 **What is stored.** The decision is written at the moment it is made, with a snapshot of what the engine saw: each agent's local time, score, load and reasons. An explanation therefore stays true after an agent is renamed, edited or deleted. A hash of the routing rules is stored with every decision.
 
-**Why ClickHouse looks like this.** ClickHouse is built for appending and reading, not for updating rows. So people and accounts are versioned rows where the latest version wins, and cases, decisions and notifications are append-only facts. Edits carry the version they were based on, so two managers cannot overwrite each other without noticing. The manager view is two plain queries over the fact tables.
+**Why ClickHouse looks like this.** ClickHouse is built for appending and reading, not for updating rows. So people and accounts are versioned rows where the latest version wins, and cases, decisions and notifications are append-only facts. Edits carry the version they were based on, so two managers cannot overwrite each other without noticing. The manager view is three plain queries over the fact tables.
 
 **The screens.** Each one answers one question at a glance: who has this case and why, who is working now, who is away this week, how is the load spread. Colour never carries meaning alone, times say their zone, and every list has a loading, an empty and an error state.
 
