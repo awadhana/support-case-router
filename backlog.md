@@ -286,6 +286,7 @@ Parent: #6 | P0 | XS | 0.1 h | Above line
 Analytical query and endpoint: assignments per agent over a time range.
 
 - [ ] Returns assignments and Sev-1/2 assignments per agent, including agents with zero
+- [ ] Also returns totals for the range: decisions, assigned, Sev-1/2 assigned and escalated (DL-35)
 - [ ] Time range is a `{name:Type}` parameter
 - [ ] Query documented in `docs/data-model.md`
 
@@ -295,6 +296,7 @@ Parent: #6 | P0 | XS | 0.1 h | Above line
 Analytical query and endpoint: why agents were excluded, by reason code.
 
 - [ ] Uses `arrayJoin` over `exclusion_reasons` and counts exclusions, cases and agents
+- [ ] Counts only rows without `WRONG_LEVEL` that belong to a stored decision (DL-36)
 - [ ] Time range is a `{name:Type}` parameter
 - [ ] Query documented in `docs/data-model.md`
 
