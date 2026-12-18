@@ -28,7 +28,7 @@ Rules for AI assistants working in this repository. Central Support System v1: r
 - ClickHouse is the only database.
 - `packages/routing` is pure: no I/O, no `Date.now()`; `now` is an input.
 - Luxon + IANA zones for all time math. Instants are stored as `DateTime64(3, 'UTC')`.
-- All SQL lives in `apps/api/src/repos`, using `{name:Type}` parameters.
+- All SQL in app code lives in `apps/api/src/repos`, using `{name:Type}` parameters. Tests may contain parameterised SQL for schema checks.
 - Versioned tables use `ReplacingMergeTree(version, is_deleted)` and are read with `FINAL`.
 - Fact tables are append-only: never `ALTER UPDATE` / `ALTER DELETE`.
 - zod on every API input. Errors are returned as `{ error: { code, message, details } }`.

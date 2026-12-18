@@ -22,7 +22,9 @@ if (!reachable) {
   process.exit(1);
 }
 
-await runStartupTasks(client);
+await runStartupTasks(client, (message) => {
+  app.log.info(message);
+});
 await app.listen({ host: config.host, port: config.port });
 
 const shutdown = async () => {

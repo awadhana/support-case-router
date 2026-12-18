@@ -17,6 +17,7 @@ COPY --from=build /repo/package.json ./
 COPY --from=build /repo/node_modules node_modules
 COPY --from=build /repo/apps/api/package.json apps/api/
 COPY --from=build /repo/apps/api/dist apps/api/dist
+COPY --from=build /repo/apps/api/migrations apps/api/migrations
 USER node
 EXPOSE 3000
 CMD ["node", "apps/api/dist/server.js"]
