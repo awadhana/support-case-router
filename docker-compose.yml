@@ -56,6 +56,12 @@ services:
         condition: service_healthy
     ports:
       - '8080:80'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 2s
 
 volumes:
   clickhouse-data:
