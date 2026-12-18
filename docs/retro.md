@@ -23,15 +23,16 @@ The plan was 6 to 8 hours. Building came in under the estimates and planning cam
 
 ## Pulled back after the core was done
 
-Everything above the line was done, checked from a clean clone and pushed with time left before the deadline. I used that time on three tasks from the cut list, one at a time, because each makes the delivered work easier to trust and none changes how routing behaves.
+Everything above the line was done, checked from a clean clone and pushed with time left before the deadline. I used that time on tasks from the cut list, one at a time, because each makes the delivered work easier to trust and none changes how routing behaves.
 
 | Item | Estimate (h) | Why it was worth pulling back |
 |---|---|---|
-| #13 CI on every push | 0.15 | The checks only ran on my machine. A workflow shows a reader they pass somewhere else too. |
 | #37 Escalation rate by criticality and hour | 0.10 | It answers the question the scenarios raise: at which hours, and for which accounts, is nobody available? S3 and S4 show up as the two gaps. |
 | #44 Accessibility scan in the end-to-end tests | 0.15 | "Keyboard access and labels" was a claim per screen. Now a scan checks every screen on every run. It found one unnamed table header, which is fixed. |
 
-These three stay below the line on the board, so the totals above are unchanged.
+These two stay below the line on the board, so the totals above are unchanged.
+
+I also pulled back CI (#13) and wrote a GitHub Actions workflow, but GitHub Actions is unavailable on this account, so no run could start. I removed the workflow and moved the task back to Cut. What stayed is `npm run check`, one command that runs the same build, typecheck, lint, format check and unit tests locally.
 
 ## What I would change
 
@@ -47,7 +48,7 @@ These three stay below the line on the board, so the totals above are unchanged.
 2. **Re-route when an agent leaves mid-shift** (#55). The data model already stores more than one decision per case.
 3. **Case lifecycle:** status, reassignment by hand, and load counted as open cases held instead of assignments made.
 4. **Auth and roles** (#56), then a confirm action for data flags (#62) and safe retry on case creation (#63).
-5. **End-to-end tests in CI.** CI (#13) runs the unit and integration tests; the Playwright tests still run only locally.
+5. **CI** (#13) running the unit, integration and end-to-end tests on every push, on an account where GitHub Actions is available.
 
 ## Cut list
 
@@ -56,6 +57,7 @@ These three stay below the line on the board, so the totals above are unchanged.
 | Head of Support: criticality 5 to whoever is online, any level | Push back | It drops the level rule for the accounts where a wrong owner costs most. Counter-offer, built: when no L2 or L3 is free, the escalation for criticality 4 and 5 is marked urgent. |
 | RevOps: billing cases straight to the highest billing skill | Defer | It ignores who is working and makes one person a single point of failure. Worth revisiting with a billing queue and at least two people in it. |
 | EMEA manager: no Sev-2 to EMEA L1s after 15:00 local | Built | A small rule with a clear owner and its own reason code. |
+| #13 CI | Cut | GitHub Actions unavailable on this account; same checks run locally with one command (`npm run check`). |
 | #14 Questions to the recruiter | Cut | Deadline, assumptions recorded instead. The questions are listed as open questions in the decision log. |
 | #34 Health and errors as its own task | Cut | Folded into #28. It was part of building the API anyway. |
 | #53 Demo script | Cut | The README walk-through covers it. |
