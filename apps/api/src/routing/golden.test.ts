@@ -137,6 +137,13 @@ describe('brief scenarios S1-S5 (#27)', () => {
     expect(decision('S1').notifications).toEqual([]);
     expect(reasons('S1', 'Ada Park')).toContain('ON_TIME_OFF');
     expect(reasons('S1', 'Tunde Bakare')).toContain('SEVERITY_NOT_ALLOWED');
+    // Ben is on shift at 08:30 in Denver (UTC-6 after the US DST change), ranked second.
+    const ben = decision('S1').candidates.find((c) => c.agentName === 'Ben Osei');
+    expect([ben?.localTime, ben?.eligible, ben?.rank]).toEqual([
+      'Mon 2027-03-15 08:30 America/Denver',
+      true,
+      2,
+    ]);
   });
 
   it('S2 goes to Carla Mendes and notifies her, with Omar at the dentist', () => {
