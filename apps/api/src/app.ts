@@ -5,12 +5,14 @@ import { registerAccountRoutes } from './accounts/routes.js';
 import { registerAgentRoutes } from './agents/routes.js';
 import { registerCaseRoutes } from './cases/routes.js';
 import type { ClickHouseProbe } from './clickhouse.js';
+import { registerExplanationRoutes } from './explanation/routes.js';
 import { errorBody, HttpError } from './http/errors.js';
 import { KeyedLock } from './http/lock.js';
 import { mockNotifier, type Notifier } from './notifications/notifier.js';
 import { accountRepo } from './repos/accounts.js';
 import { agentRepo } from './repos/agents.js';
 import { caseRepo } from './repos/cases.js';
+import { explanationRepo } from './repos/explanations.js';
 import { routingStore } from './repos/routing.js';
 import { timeOffRepo } from './repos/time-off.js';
 import { routingConfig } from './routing/config.js';
@@ -88,8 +90,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     });
     registerTimeOffRoutes(app, { agents, timeOff, lock, clock });
     registerAccountRoutes(app, { accounts, lock, clock });
+    const cases = caseRepo(deps.db);
+    registerExplanationRoutes(app, { cases, explanations: explanationRepo(deps.db) });
     registerCaseRoutes(app, {
-      cases: caseRepo(deps.db),
+      cases,
       accounts,
       routing,
       clock,
