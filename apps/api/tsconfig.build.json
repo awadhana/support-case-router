@@ -1,4 +1,8 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Build against @scr/routing's compiled dist; typecheck and tests use its source.
+    "customConditions": []
+  },
   "exclude": ["src/**/*.test.ts", "src/test/**"]
 }
