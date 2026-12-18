@@ -1,5 +1,6 @@
 import { localTimeLabel } from './availability.js';
 import { exclusionReasons, targetLevel } from './eligibility.js';
+import { notificationsFor, summarize } from './record.js';
 import { skillScore } from './scoring.js';
 import { rank } from './tie-break.js';
 import type {
@@ -81,8 +82,8 @@ export function route(input: RouteInput): Decision {
     stage,
     winnerAgentId,
     candidates,
-    notifications: [],
+    notifications: notificationsFor(kase, winnerAgentId),
     configHash: config.hash,
-    summary: '',
+    summary: summarize(kase, level, stage, candidates),
   };
 }
