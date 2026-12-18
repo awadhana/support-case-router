@@ -9,10 +9,16 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p .",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "import:report": "npm run build && node dist/import/write-report.js"
   },
   "dependencies": {
     "@clickhouse/client": "^1.26.0",
-    "fastify": "^5.12.10"
+    "fastify": "^5.12.10",
+    "luxon": "^3.7.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/luxon": "^3.7.6"
   }
 }

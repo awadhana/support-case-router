@@ -6,7 +6,7 @@ ClickHouse is the only database (see `CLAUDE.md`). It is built for analytics, no
 |---|---|---|---|---|
 | Versioned (reference data) | `agents`, `skills`, `time_off`, `accounts` | `ReplacingMergeTree(version, is_deleted)` | Every create, edit or delete inserts a whole new row with a higher `version`. A delete is a row with `is_deleted = 1`. | `SELECT ... FINAL` returns only the newest version per ordering key and hides deleted keys. |
 | Append-only (facts) | `cases`, `routing_decisions`, `routing_candidates`, `notifications` | `MergeTree`, `PARTITION BY toYYYYMM(...)`, insert deduplication on | Insert only. Never `ALTER UPDATE` / `ALTER DELETE`. A re-route appends a new decision (DL-10). | Aggregate over history, for example `argMax` for the latest decision. |
-| Lookup (write-once) | `routing_configs` | `ReplacingMergeTree` | A config is written once, keyed by its hash. Writing the same config again is harmless. | `SELECT ... FINAL` by `rules_hash`. |
+| Lookup (write-once) | `routing_configs`, `data_imports` | `ReplacingMergeTree` | A config is written once, keyed by its hash. Writing the same config again is harmless. | `SELECT ... FINAL` by `rules_hash`. |
 
 All instants are `DateTime64(3, 'UTC')`. Local times are derived with Luxon and the agent's IANA zone, never stored as the source of truth (DL-03, DL-04). `version` is a `UInt64` set by the API on every write (milliseconds since epoch of the write), so a later write always wins. Closed sets of values use `Enum8`, yes/no columns use `Bool`, except `is_deleted`, which ClickHouse requires to be `UInt8`.
 
@@ -42,7 +42,7 @@ ORDER BY agent_id;
 - `severities` holds integers 1-3 (D10). An empty array means the agent is never eligible (D6).
 - `skills` maps a catalogue skill to proficiency 1-5 (D3, D4).
 - `weekly_hours`: `weekday` is ISO (1 = Monday ... 7 = Sunday), minutes are local minutes after midnight. When `end_minute <= start_minute` the shift runs overnight and belongs to the day it starts (DL-03, D9). Liam's shift is stored as `(1, 1320, 360)` ... `(5, 1320, 360)`.
-- `data_flags` records what the importer changed, for example `EMAIL_LOWERCASED` or `PROFICIENCY_CLAMPED` (DL-11).
+- `data_flags` marks agents whose data the importer had to fix in a way a manager should see: `TIME_OFF_DATES_SWAPPED`, `PROFICIENCY_CLAMPED`, `TIME_ZONE_UNCONFIRMED` and `NO_SEVERITIES` (DL-11). Every change, flagged or not, is in `docs/import-report.md`.
 
 ### skills
 
@@ -240,6 +240,24 @@ ORDER BY rules_hash;
 ```
 
 `config` is the canonical JSON the hash was computed from. The API writes it at startup and whenever the config changes, for example when the EMEA cut-off (#46) ships. The same config always has the same hash, so a repeat write merges away.
+
+### data_imports
+
+Completion markers for one-time imports, such as the raw export (#19).
+
+```sql
+CREATE TABLE IF NOT EXISTS data_imports
+(
+    name         String,
+    checksum     String,
+    rows         UInt32,
+    imported_at  DateTime64(3, 'UTC') DEFAULT now64(3)
+)
+ENGINE = ReplacingMergeTree
+ORDER BY name;
+```
+
+The importer writes skills, agents and time off, then the marker last. If it crashes halfway there is no marker, so the next start imports again. Rows have stable ids and `version = 1`, so the repeat replaces them under `FINAL` instead of duplicating them, and can never beat a later edit from the UI.
 
 ## Writing a routing decision
 

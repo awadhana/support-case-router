@@ -25,15 +25,17 @@ Where the brief is silent, the decision is made here. Code follows this log; if 
 | ID | Issue | Fix |
 |---|---|---|
 | D1 | Dev Raman's email is mixed case (`Dev.Raman@Example.com`). | Lower-case all emails. |
-| D2 | Dev's time off runs 2027-03-19 to 2027-03-15 (reversed). | Swap to 2027-03-15 to 2027-03-19, flagged. |
+| D2 | Dev's time off runs 2027-03-19 to 2027-03-15 (reversed). | Swap to 2027-03-15 to 2027-03-19, flagged `TIME_OFF_DATES_SWAPPED` on Dev's profile (time off has no flags column). |
 | D3 | Carla's skill `kafka` is not in the catalogue. | Map to `kafka-integration`. |
-| D4 | Arjun's `security-access:6` is outside the 1-5 scale. | Clamp to 5, flagged. |
-| D5 | Sofia's time zone is `CET`, not an IANA city zone. | Use an IANA city zone with the same rules; ask her manager to confirm. |
-| D6 | Tunde has no severities. | Never eligible, flagged. |
+| D4 | Arjun's `security-access:6` is outside the 1-5 scale. | Clamp to 5, flagged `PROFICIENCY_CLAMPED`. |
+| D5 | Sofia's time zone is `CET`, not an IANA city zone. | Use `Europe/Berlin` (same rules as CET), flagged `TIME_ZONE_UNCONFIRMED` until her manager confirms her city. |
+| D6 | Tunde has no severities. | Never eligible, flagged `NO_SEVERITIES`. |
 | D7 | Date-only leave rows (Ada, Mei, Dev). | Per DL-04. |
 | D8 | Omar's dentist times are Europe/Berlin local time. | Store as UTC. |
 | D9 | Liam works 22:00-06:00 (overnight). | Per DL-03. |
 | D10 | Severities appear as `sev1` and `Sev-1`. | Normalise to integer 1-3. |
+
+Every change is listed row by row in `docs/import-report.md` (DL-11). Only D2, D4, D5 and D6 set a flag on the agent's profile.
 
 **Note on the scenario week (2027-03-15 to 2027-03-19):** US DST starts 2027-03-14, so that week New York is UTC-4, Denver UTC-6 and Los Angeles UTC-7. Europe stays on winter time until 2027-03-28. Sydney is UTC+11.
 

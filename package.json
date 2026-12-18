@@ -17,6 +17,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
+    "import:report": "npm run import:report -w @scr/api",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "scenarios": "node scripts/scenarios.mjs"
