@@ -15,9 +15,9 @@ Above-the-line tasks only.
 | E4 API and routing service | 1.55 | 0.95 | Includes four tasks added after review (#58 to #61). |
 | E5 Manager analytics | 0.20 | 0.20 | |
 | E6 Frontend | 2.60 | 1.12 | Includes the end-to-end tests, moved above the line. |
-| E7 Stakeholder requests | 0.30 | 0.05 | Only the EMEA rule is booked. The two write-ups are part of the docs. |
-| E8 Docs and delivery | 1.20 | 0.25 | README and scenario results are booked. Notion page, AI log and retro are not booked yet. |
-| **Total** | **8.45** | **6.25** | 1.0 h of estimated work has no actual yet. |
+| E7 Stakeholder requests | 0.30 | 0.05 | Only the EMEA rule is booked. The two write-ups (0.1 h estimated) were closed as covered by the decision log and the Notion page. |
+| E8 Docs and delivery | 1.20 | 0.67 | |
+| **Total** | **8.45** | **6.67** | |
 
 The plan was 6 to 8 hours. Building came in under the estimates and planning came in far over, which is the honest shape of AI-assisted work: writing is fast, deciding what to write and checking it is where the time goes.
 
