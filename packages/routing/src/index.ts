@@ -4,3 +4,4 @@ export { exclusionReasons, targetLevel } from './eligibility.js';
 export { isAfterEmeaCutoff } from './emea-cutoff.js';
 export { MAX_PROFICIENCY, skillScore } from './scoring.js';
 export { rank, type Rankable } from './tie-break.js';
+export { route } from './route.js';
