@@ -90,7 +90,7 @@ npm run test:e2e
 
 ## Documents
 
-For the support team: [Central Support System: how case routing works](https://app.notion.com/p/43adc948890a81d386f4e39e0b31b91c) on Notion. It covers how routing works, the four screens, scenario results, decisions and data issues.
+For the support team: [Central Support System: how case routing works](https://app.notion.com/p/Central-Support-System-how-case-routing-works-43adc948890a81d386f4e39e0b31b91c) on Notion. It covers how routing works, the four screens, scenario results, decisions and data issues.
 
 - [Decision log](docs/decision-log.md): every rule the system follows and why, the data issues found in the export, and the stakeholder requests.
 - [Data model](docs/data-model.md): the ClickHouse tables, the analytics queries and the known limitations.
