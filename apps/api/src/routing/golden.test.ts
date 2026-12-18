@@ -1,45 +1,22 @@
 import {
   route,
-  type Agent,
   type AgentLoad,
   type Decision,
   type ExclusionReason,
   type Notification,
   type RoutingConfig,
-  type TimeOff,
 } from '@scr/routing';
 import { DateTime } from 'luxon';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readRawFiles } from '../import/files.js';
-import { importRaw, type AgentRow, type TimeOffRow } from '../import/normalize.js';
+import { importRaw } from '../import/normalize.js';
 import { readSeed } from '../seed/seed.js';
+import { toEngineAgent, toEngineTimeOff } from './inputs.js';
 
 // Golden tests (#27): the real raw export through the importer, then every seed case routed
 // in received order. Each assignment feeds the next case's 7-day load, as in production.
 
 const CONFIG: RoutingConfig = { hash: 'golden', emeaL1Sev2CutoffMinute: 15 * 60 };
-const utc = (sql: string) => DateTime.fromSQL(sql, { zone: 'utc' });
-
-const toAgent = (row: AgentRow): Agent => ({
-  id: row.agent_id,
-  name: row.name,
-  email: row.email,
-  level: row.level,
-  region: row.region,
-  timeZone: row.time_zone,
-  severities: row.severities,
-  skills: row.skills,
-  weeklyHours: row.weekly_hours.map((h) => ({
-    weekday: h.weekday,
-    startMinute: h.start_minute,
-    endMinute: h.end_minute,
-  })),
-});
-const toTimeOff = (row: TimeOffRow): TimeOff => ({
-  agentId: row.agent_id,
-  startsAt: utc(row.starts_at),
-  endsAt: utc(row.ends_at),
-});
 
 /** The load query of #31, in memory: assignments in [now - 7 days, now) and the latest one. */
 function loadsAt(history: { agentId: string; at: DateTime }[], now: DateTime): AgentLoad[] {
@@ -62,8 +39,8 @@ let setupError: Error | null = null;
 /** Routes every seed case in received order. Any error is kept, so each test fails on it. */
 async function routeSeedWeek(): Promise<void> {
   const imported = importRaw(await readRawFiles(), DateTime.utc());
-  const agents = imported.agents.map(toAgent);
-  const timeOff = imported.timeOff.map(toTimeOff);
+  const agents = imported.agents.map(toEngineAgent);
+  const timeOff = imported.timeOff.map(toEngineTimeOff);
   names = new Map(agents.map((a) => [a.id, a.name]));
   const seed = await readSeed();
   const criticality = new Map(seed.accounts.map((a) => [a.name, a.criticality]));
