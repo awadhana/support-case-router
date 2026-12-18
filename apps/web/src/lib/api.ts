@@ -31,28 +31,33 @@ interface ErrorAnswer {
   error?: { code?: string; message?: string; details?: unknown };
 }
 
+const UNREACHABLE = 'The server could not be reached. Check that it is running and try again.';
+/** Give up on a request after this long, so a hanging server shows as an error, not a spinner. */
+const TIMEOUT_MS = 8000;
+
 export function createApi(fetchImpl: typeof fetch) {
   async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
     let response: Response;
     try {
       response = await fetchImpl(path, {
         method,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
         // The API answers 400 to a JSON content-type with an empty body, so only send it with one.
         ...(body === undefined
           ? {}
           : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
       });
     } catch {
-      throw new ApiError(
-        0,
-        'NETWORK',
-        'The server could not be reached. Check that it is running and try again.',
-      );
+      throw new ApiError(0, 'NETWORK', UNREACHABLE);
     }
     if (response.status === 204) return undefined as T;
     const parsed: unknown = await response.json().catch(() => undefined);
     if (response.ok) return parsed as T;
     const answer = (parsed ?? {}) as ErrorAnswer;
+    // The proxy answers 502 to 504 by itself when the API is down: no JSON error to show.
+    if (response.status >= 502 && response.status <= 504 && answer.error === undefined) {
+      throw new ApiError(response.status, `HTTP_${String(response.status)}`, UNREACHABLE);
+    }
     throw new ApiError(
       response.status,
       answer.error?.code ?? `HTTP_${String(response.status)}`,

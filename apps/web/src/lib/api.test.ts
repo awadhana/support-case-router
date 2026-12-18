@@ -56,4 +56,11 @@ describe('api client', () => {
     const html = createApi(() => Promise.resolve(new Response('<html>', { status: 502 })));
     await expect(html.get('/api/cases')).rejects.toMatchObject({ status: 502, code: 'HTTP_502' });
   });
+
+  it('says the server could not be reached when the proxy answers 502 without a JSON error', async () => {
+    const { api } = fake(502);
+    const error = await api.get('/api/cases').catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 502, code: 'HTTP_502' });
+    expect((error as ApiError).message).toMatch(/could not be reached/);
+  });
 });

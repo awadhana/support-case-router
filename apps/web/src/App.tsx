@@ -14,9 +14,15 @@ import { NotFoundPage } from './pages/NotFoundPage.js';
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // One retry for a dropped connection; a 4xx answer will not change by asking again.
+      // One retry for a dropped connection. A 4xx answer will not change by asking again, and
+      // when the API is down the error should show at once.
       retry: (count, error) =>
-        count < 1 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+        count < 1 &&
+        !(
+          error instanceof ApiError &&
+          ((error.status >= 400 && error.status < 500) ||
+            (error.status >= 502 && error.status <= 504))
+        ),
       refetchOnWindowFocus: false,
       staleTime: 10_000,
     },
