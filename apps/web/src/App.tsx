@@ -1,0 +1,51 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Layout } from './components/Layout.js';
+import { ToastProvider } from './components/Toast.js';
+import { ApiError } from './lib/api.js';
+import { ComponentsPage } from './pages/ComponentsPage.js';
+import {
+  AgentsPage,
+  AvailabilityPage,
+  CaseDetailPage,
+  CasesPage,
+  ManagerPage,
+  NewCasePage,
+  NotFoundPage,
+} from './pages/placeholders.js';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // One retry for a dropped connection; a 4xx answer will not change by asking again.
+      retry: (count, error) =>
+        count < 1 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+      refetchOnWindowFocus: false,
+      staleTime: 10_000,
+    },
+  },
+});
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Navigate to="/cases" replace />} />
+              <Route path="cases" element={<CasesPage />} />
+              <Route path="cases/new" element={<NewCasePage />} />
+              <Route path="cases/:id" element={<CaseDetailPage />} />
+              <Route path="agents" element={<AgentsPage />} />
+              <Route path="availability" element={<AvailabilityPage />} />
+              <Route path="manager" element={<ManagerPage />} />
+              <Route path="components" element={<ComponentsPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
+    </QueryClientProvider>
+  );
+}
