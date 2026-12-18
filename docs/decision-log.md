@@ -86,14 +86,15 @@ Questions I would have asked before building. They were not sent: there was no t
 
 | # | Question | Assumption used | Where |
 |---|---|---|---|
-| Q1 | Criticality 0 means "not specified". Should such an account be routed like a low-criticality one, or held until someone sets it? | Routed like 1 to 3, to L1. | DL-02 |
-| Q2 | Liam's hours are 22:00 to 06:00, Monday to Friday. Does Friday's shift run into Saturday morning, and is there no shift on Monday before 06:00? | Yes: an overnight shift belongs to the day it starts. | DL-03, D9 |
-| Q3 | Sofia's time zone is `CET`. Which city is she in? | `Europe/Berlin`, flagged until her manager confirms. | D5 |
-| Q4 | Time off given as dates only: are these whole days in the agent's own time zone, and is the last day included? | Yes to both. | DL-04, D7 |
-| Q5 | Tunde has no severities. Does he take no cases, or is the data missing? | He takes no cases, and his profile is flagged. | D6 |
-| Q6 | If no eligible agent has any of the required skills, should the case go to someone anyway or be escalated? | It is assigned, with the agent marked as having no skill match. | DL-06 |
-| Q7 | Does "load" in the tie-break mean cases assigned recently, or open cases held now? | Assignments in the last 7 days. There is no case status in v1. | DL-07 |
-| Q8 | When the fallback checks L3 agents, do the shift, time-off and severity filters still apply? | Yes, the same filters. | DL-08 |
-| Q9 | Does "after 15:00" for EMEA L1s include 15:00 exactly, and is it the agent's local time? | Yes to both. | DL-14 |
-| Q10 | Arjun's skill level 6 and Dev's reversed time-off dates: typing mistakes, or do they mean something? | Typing mistakes: 6 becomes 5 and the dates are swapped, both flagged. | D2, D4 |
-| Q11 | Should a case be routed again when its owner goes on time off or is edited? | No. Routing runs once, at creation. | DL-10 |
+| Q1 | Should severity ever raise the level? A Sev-1 on a criticality-1 account stays at L1, where most agents can't take Sev-1, so S4 escalates. | No. The level comes from criticality only. | DL-01 |
+| Q2 | Criticality 0 means "not specified". Should such an account be routed like a low-criticality one, or held until someone sets it? | Routed like 1 to 3, to L1. | DL-02 |
+| Q3 | Liam's hours are 22:00 to 06:00, Monday to Friday. Does Friday's shift run into Saturday morning, and is there no shift on Monday before 06:00? | Yes: an overnight shift belongs to the day it starts. | DL-03, D9 |
+| Q4 | Sofia's time zone is `CET`. Which city is she in? | `Europe/Berlin`, flagged until her manager confirms. | D5 |
+| Q5 | Time off given as dates only: are these whole days in the agent's own time zone, and is the last day included? | Yes to both. | DL-04, D7 |
+| Q6 | Tunde has no severities. Does he take no cases, or is the data missing? | He takes no cases, and his profile is flagged. | D6 |
+| Q7 | If no eligible agent has any of the required skills, should the case go to someone anyway or be escalated? | It is assigned, with the agent marked as having no skill match. | DL-06 |
+| Q8 | Does "load" in the tie-break mean cases assigned recently, or open cases held now? | Assignments in the last 7 days. There is no case status in v1. | DL-07 |
+| Q9 | When the fallback checks L3 agents, do the shift, time-off and severity filters still apply? | Yes, the same filters. | DL-08 |
+| Q10 | Does "after 15:00" for EMEA L1s include 15:00 exactly, and is it the agent's local time? | Yes to both. | DL-14 |
+| Q11 | Arjun's skill level 6 and Dev's reversed time-off dates: typing mistakes, or do they mean something? | Typing mistakes: 6 becomes 5 and the dates are swapped, both flagged. | D2, D4 |
+| Q12 | Should a case be routed again when its owner goes on time off or is edited? | No. Routing runs once, at creation. | DL-10 |
