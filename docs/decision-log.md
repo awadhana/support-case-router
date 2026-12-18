@@ -51,6 +51,7 @@ Where the brief is silent, the decision is made here. Code follows this log; if 
 | DL-43 | Manager view | Opens on the scenario week, with a first and a last day in UTC, both included and kept in the URL; the last day is sent to the API as the next midnight (DL-34). Totals are tiles, load per agent (Q1) and exclusion reasons (Q2) are bars drawn in CSS with every number written next to its bar, so no chart library is needed and the text is the alternative. Reasons use the same wording as the explanation screen. |
 | DL-44 | End-to-end tests | `npm run test:e2e` runs four Playwright journeys against the stack from `docker compose up`, one at a time because they share the database. The agent journey creates its own agent and deletes it again. The case journey leaves one case behind per run, because cases are append-only; it uses the current time, so the scenario week keeps its numbers. They are not part of `npm test` and do not run in CI (#13 is below the line). |
 | DL-45 | Scenario results | S1 to S5 are in the seed and are routed at the first start, so the app has them without any step. `npm run scenarios` also sends each one to `POST /api/cases` with its own received time, in arrival order, reads the explanation back and writes `docs/scenario-results.md`. It fails if a posted case does not get the same outcome and owner as its seeded twin. The posted cases get `CASE-` ids (DL-24) and stay until the volumes are wiped, so the published results come from a fresh stack that is wiped again afterwards. |
+| DL-46 | API down | When the API cannot be reached, a screen shows its error state within a few seconds. The web proxy gives up connecting after 2 s and answers 502 or 504, the client shows "The server could not be reached" for those without a retry, and any request is abandoned after 8 s. The web container has a healthcheck, so `docker compose up --wait` and `docker compose ps` report all three services. |
 
 ## Data issues
 
@@ -78,3 +79,21 @@ Every change is listed row by row in `docs/import-report.md` (DL-11). Only D2, D
 | Head of Support | Criticality 5 goes to whoever is online, any level, if no L2 is free. | Push back | Counter-offer: urgent escalation for criticality 4-5. |
 | EMEA Support Manager | No Sev-2 to EMEA L1s after 15:00 local time. | Build | Reason code `EMEA_L1_SEV2_AFTER_15`. Applies from 15:00 local inclusive (DL-14). |
 | RevOps | Billing cases skip levels and go to the highest billing skill. | Defer | Ignores availability and makes one person a single point of failure. |
+
+## Open questions
+
+Questions I would have asked before building. They were not sent: there was no time for answers before the deadline, so each has an assumption recorded here instead (#14 was cut). An answer that differs changes the entry named in the last column.
+
+| # | Question | Assumption used | Where |
+|---|---|---|---|
+| Q1 | Criticality 0 means "not specified". Should such an account be routed like a low-criticality one, or held until someone sets it? | Routed like 1 to 3, to L1. | DL-02 |
+| Q2 | Liam's hours are 22:00 to 06:00, Monday to Friday. Does Friday's shift run into Saturday morning, and is there no shift on Monday before 06:00? | Yes: an overnight shift belongs to the day it starts. | DL-03, D9 |
+| Q3 | Sofia's time zone is `CET`. Which city is she in? | `Europe/Berlin`, flagged until her manager confirms. | D5 |
+| Q4 | Time off given as dates only: are these whole days in the agent's own time zone, and is the last day included? | Yes to both. | DL-04, D7 |
+| Q5 | Tunde has no severities. Does he take no cases, or is the data missing? | He takes no cases, and his profile is flagged. | D6 |
+| Q6 | If no eligible agent has any of the required skills, should the case go to someone anyway or be escalated? | It is assigned, with the agent marked as having no skill match. | DL-06 |
+| Q7 | Does "load" in the tie-break mean cases assigned recently, or open cases held now? | Assignments in the last 7 days. There is no case status in v1. | DL-07 |
+| Q8 | When the fallback checks L3 agents, do the shift, time-off and severity filters still apply? | Yes, the same filters. | DL-08 |
+| Q9 | Does "after 15:00" for EMEA L1s include 15:00 exactly, and is it the agent's local time? | Yes to both. | DL-14 |
+| Q10 | Arjun's skill level 6 and Dev's reversed time-off dates: typing mistakes, or do they mean something? | Typing mistakes: 6 becomes 5 and the dates are swapped, both flagged. | D2, D4 |
+| Q11 | Should a case be routed again when its owner goes on time off or is edited? | No. Routing runs once, at creation. | DL-10 |
