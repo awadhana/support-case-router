@@ -1,6 +1,8 @@
 export interface Config {
   host: string;
   port: number;
+  /** DL-25: accept cases received in the future (scenario replay). Off unless set to true. */
+  allowFutureCases: boolean;
   clickhouse: {
     url: string;
     database: string;
@@ -28,6 +30,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     host: read('API_HOST'),
     port,
+    allowFutureCases: env.ALLOW_FUTURE_CASES === 'true',
     clickhouse: {
       url: read('CLICKHOUSE_URL'),
       database: read('CLICKHOUSE_DB'),

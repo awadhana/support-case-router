@@ -1,12 +1,20 @@
 import type { ClickHouseClient } from '@clickhouse/client';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { DateTime } from 'luxon';
+import { registerAccountRoutes } from './accounts/routes.js';
 import { registerAgentRoutes } from './agents/routes.js';
+import { registerCaseRoutes } from './cases/routes.js';
 import type { ClickHouseProbe } from './clickhouse.js';
 import { errorBody, HttpError } from './http/errors.js';
 import { KeyedLock } from './http/lock.js';
+import { mockNotifier, type Notifier } from './notifications/notifier.js';
+import { accountRepo } from './repos/accounts.js';
 import { agentRepo } from './repos/agents.js';
+import { caseRepo } from './repos/cases.js';
+import { routingStore } from './repos/routing.js';
 import { timeOffRepo } from './repos/time-off.js';
+import { routingConfig } from './routing/config.js';
+import { routingService } from './routing/service.js';
 import { registerTimeOffRoutes } from './time-off/routes.js';
 
 export interface AppDeps {
@@ -15,6 +23,10 @@ export interface AppDeps {
   db?: ClickHouseClient;
   /** Wall clock, for tests. */
   clock?: () => DateTime;
+  /** DL-25; false unless given. */
+  allowFutureCases?: boolean;
+  /** Defaults to the in-process mock (DL-29). */
+  notifier?: Notifier;
   logger?: boolean;
 }
 
@@ -61,7 +73,28 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     const agents = agentRepo(deps.db);
     const timeOff = timeOffRepo(deps.db);
     registerAgentRoutes(app, { agents, lock, clock });
+    const accounts = accountRepo(deps.db);
+    const routing = routingService({
+      agents,
+      timeOff,
+      store: routingStore(deps.db),
+      config: routingConfig(),
+      notifier:
+        deps.notifier ??
+        mockNotifier((message) => {
+          app.log.info(message);
+        }),
+      clock,
+    });
     registerTimeOffRoutes(app, { agents, timeOff, lock, clock });
+    registerAccountRoutes(app, { accounts, lock, clock });
+    registerCaseRoutes(app, {
+      cases: caseRepo(deps.db),
+      accounts,
+      routing,
+      clock,
+      allowFutureCases: deps.allowFutureCases ?? false,
+    });
   }
 
   return app;

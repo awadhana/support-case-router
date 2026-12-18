@@ -7,7 +7,12 @@ import { runStartupTasks } from './startup.js';
 const config = loadConfig();
 const client = createClickHouse(config.clickhouse);
 const probe = probeFor(client);
-const app = buildApp({ clickhouse: probe, db: client, logger: true });
+const app = buildApp({
+  clickhouse: probe,
+  db: client,
+  allowFutureCases: config.allowFutureCases,
+  logger: true,
+});
 
 const reachable = await waitUntil(() => probe.ping(), {
   attempts: 10,
