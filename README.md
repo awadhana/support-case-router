@@ -72,6 +72,8 @@ GitHub Actions runs the build, typecheck, lint, format check and unit tests on e
 
 Four Playwright journeys run against the running stack: each screen loads with data, creating a case lands on its routing explanation, the S3 escalation shows its reasons, and editing an agent shows a clear message when someone else changed it.
 
+An accessibility scan ([axe-core](https://github.com/dequelabs/axe-core)) also runs on every screen and on the open panels: WCAG 2.1 A and AA plus axe's best practices, with no violation allowed. It finds what a machine can find, such as contrast, names, labels and roles; it does not replace a check with a keyboard and a screen reader.
+
 ```sh
 npx playwright install chromium   # once, downloads the test browser
 npm run test:e2e
@@ -90,7 +92,7 @@ npm run test:e2e
 | `apps/web` | React app served by nginx, which also forwards `/api` to the API. |
 | `seed/raw` | The raw agent export, imported once at the first start. Never edited by hand. |
 | `seed` | Accounts and the cases of the scenario week. |
-| `e2e` | Playwright journeys. |
+| `e2e` | Playwright journeys and the accessibility scan. |
 
 ## Documents
 

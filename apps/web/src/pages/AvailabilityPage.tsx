@@ -408,7 +408,7 @@ export function AvailabilityPage() {
             ) : (
               <Table
                 caption="Time off in this week"
-                columns={['Agent', 'From (local)', 'To (local)', 'Note', '']}
+                columns={['Agent', 'From (local)', 'To (local)', 'Note', 'Actions']}
               >
                 {availability.data.agents.flatMap((a) =>
                   a.timeOff.map((t) => (
