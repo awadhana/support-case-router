@@ -1,12 +1,12 @@
 # Backlog
 
-Central Support System v1. Issue numbers below are the GitHub issue numbers. Epics are #1-#9, tasks are #10-#58.
+Central Support System v1. Issue numbers below are the GitHub issue numbers. Epics are #1-#9, tasks are #10-#60.
 
 - **Priority:** P0 = must have for v1, P1 = should have, P2 = nice to have.
 - **MVP line:** P0 and P1 are Above line. P2 is Below line and is cut unless time remains.
 - **Size:** XS, S, M (relative effort). **Estimate:** hours.
 - **Estimates assume AI-assisted work** (Claude Code drafts, I review and test), against the brief's 6-8 h timebox.
-- **Totals:** 10.1 h in total, 7.95 h Above line and 2.15 h Below line.
+- **Totals:** 10.3 h in total, 8.15 h Above line and 2.15 h Below line.
 - **Below the line:** #13 CI, #34 health and errors (folded into #28), #37 Q3, #44 accessibility audit (basics stay in each screen's criteria), #53 demo script, #54 Playwright, #55 re-route, #56 auth, #57 OpenAPI. Nothing the brief explicitly requires is below the line.
 
 ## Epics
@@ -24,7 +24,7 @@ Raw export kept verbatim, importer that fixes D1-D10, seed accounts and cases. T
 Pure `packages/routing` module implementing the brief's rules and DL-01 to DL-13, fully tested. Tasks #21-#27 and #55.
 
 ### #5 E4 API & routing service
-Fastify API for agents, skills, availability, accounts and cases, plus persistence and notifications. Tasks #28-#34, #56, #57 and #58.
+Fastify API for agents, skills, availability, accounts and cases, plus persistence and notifications. Tasks #28-#34 and #56-#60.
 
 ### #6 E5 Manager analytics
 Analytical queries over routing records that power the manager view. Tasks #35-#37.
@@ -342,6 +342,7 @@ Create a case and see where it went.
 
 - [ ] Form to create a case with account, severity, skills and received time
 - [ ] List shows each case's outcome and owner, with escalations clearly marked
+- [ ] A case with no decision shows as not routed and has a Retry routing action that routes it and shows the result (DL-33). The API call that routes an existing case is added with this task
 - [ ] Each case links to its routing explanation
 - [ ] Loading, empty and error states; keyboard access with visible focus, labelled fields and announced form errors
 
@@ -501,3 +502,22 @@ Prove the current-owner query handles `argMax` skipping NULLs (see `docs/data-mo
 - [ ] Integration test against ClickHouse: an `ASSIGNED` decision followed by an `ESCALATED` decision for the same case
 - [ ] The current owner query returns an empty owner and outcome `ESCALATED`, not the earlier winner
 - [ ] The query uses `argMax(tuple(winner_agent_id), (decided_at, recorded_at)).1`
+
+### #59 Clear a data flag when its field is edited
+Parent: #5 | P1 | XS | 0.1 h | Above line
+
+A data flag set by the importer is cleared once a manager changes the field it is about (DL-31).
+
+- [ ] Changing an agent's time zone, severities or skills clears `TIME_ZONE_UNCONFIRMED`, `NO_SEVERITIES` or `PROFICIENCY_CLAMPED`
+- [ ] Deleting the time-off entry the importer swapped clears `TIME_OFF_DATES_SWAPPED` on the agent
+- [ ] The flag stays while the agent has another swapped entry, and deleting the last two at the same moment still clears it
+- [ ] An edit that leaves the field unchanged keeps its flag, and the API never sets a flag
+
+### #60 Re-send missing notifications on startup
+Parent: #5 | P1 | XS | 0.1 h | Above line
+
+A crash between storing a decision and storing its notification must not lose the notification (DL-32).
+
+- [ ] On startup, every decision marked `notified` that has no stored notification is sent and stored
+- [ ] The notification is rebuilt from the stored decision and keeps the same id, which is in its payload, so a receiver can recognise the repeat
+- [ ] A second start re-sends nothing

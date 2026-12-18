@@ -42,7 +42,7 @@ ORDER BY agent_id;
 - `severities` holds integers 1-3 (D10). An empty array means the agent is never eligible (D6).
 - `skills` maps a catalogue skill to proficiency 1-5 (D3, D4).
 - `weekly_hours`: `weekday` is ISO (1 = Monday ... 7 = Sunday), minutes are local minutes after midnight. When `end_minute <= start_minute` the shift runs overnight and belongs to the day it starts (DL-03, D9). Liam's shift is stored as `(1, 1320, 360)` ... `(5, 1320, 360)`.
-- `data_flags` marks agents whose data the importer had to fix in a way a manager should see: `TIME_OFF_DATES_SWAPPED`, `PROFICIENCY_CLAMPED`, `TIME_ZONE_UNCONFIRMED` and `NO_SEVERITIES` (DL-11). Every change, flagged or not, is in `docs/import-report.md`.
+- `data_flags` marks agents whose data the importer had to fix in a way a manager should see: `TIME_OFF_DATES_SWAPPED`, `PROFICIENCY_CLAMPED`, `TIME_ZONE_UNCONFIRMED` and `NO_SEVERITIES` (DL-11). Every change, flagged or not, is in `docs/import-report.md`. Only the importer sets a flag. A flag is cleared when a manager changes the field it is about, or deletes the swapped time-off entry (DL-31).
 
 ### skills
 
@@ -83,7 +83,7 @@ ORDER BY (agent_id, time_off_id);
 ```
 
 - `[starts_at, ends_at)` is half-open, in UTC (DL-04).
-- `source_start`, `source_end` and `source_zone` keep the raw values, so a date-only row (D7) or a local-time row (D8) can be traced back to the export. Example: Omar's dentist row keeps `2027-03-17T12:00`, `2027-03-17T17:00`, `Europe/Berlin` and stores `starts_at = 2027-03-17 11:00:00.000`, `ends_at = 2027-03-17 16:00:00.000`.
+- `source_start`, `source_end` and `source_zone` keep the raw values, so a date-only row (D7) or a local-time row (D8) can be traced back to the export. Example: Omar's dentist row keeps `2027-03-17T12:00`, `2027-03-17T17:00`, `Europe/Berlin` and stores `starts_at = 2027-03-17 11:00:00.000`, `ends_at = 2027-03-17 16:00:00.000`. They also show which entry the importer swapped (D2): its `source_end` is before its `source_start` (DL-31).
 
 ### accounts
 
@@ -222,7 +222,7 @@ ORDER BY (sent_at, case_id)
 SETTINGS non_replicated_deduplication_window = 1000;
 ```
 
-Sev-1/2 assignments write an `AGENT_WEBHOOK` row. Every escalation writes an `ESCALATION_CHANNEL` row, with `urgent = true` for criticality 4-5 (DL-09). The webhook is mocked, and `status` records the mock's response.
+Sev-1/2 assignments write an `AGENT_WEBHOOK` row. Every escalation writes an `ESCALATION_CHANNEL` row, with `urgent = true` for criticality 4-5 (DL-09). The webhook is mocked, and `status` records the mock's response. `payload` is the message as sent, as JSON: the notification id, the case, the agent, the urgent flag and the summary (DL-29, DL-32).
 
 ### routing_configs
 
@@ -271,7 +271,7 @@ ClickHouse has no transaction across tables, so the routing service writes in a 
 
 Each fact insert is sent with `insert_deduplication_token` set to the case or decision id, and the fact tables keep a deduplication window (`non_replicated_deduplication_window`). A retried insert is dropped instead of creating a duplicate decision.
 
-The decision row is written last, so it marks a complete record. If a step fails, the API returns an error and the case is left without a decision. The case queue finds those with the query below and shows them as "not routed" with a retry action, so a case is never silently unassigned (brief rule 6).
+The decision row is written after its candidates, so it marks a complete routing record. If a step before it fails, the API returns an error and the case is left without a decision. The API routes those cases at its next start, which finds them with the query below. The case list reads the latest decision per case with a left join and shows a case that has none as `NOT_ROUTED`, and the case queue will add a retry action for it (#41, DL-33), so a case is never silently unassigned (brief rule 6).
 
 ```sql
 SELECT c.case_id, c.received_at
@@ -279,6 +279,22 @@ FROM cases AS c
 LEFT ANTI JOIN (SELECT DISTINCT case_id FROM routing_decisions) AS d ON d.case_id = c.case_id
 ORDER BY c.received_at
 ```
+
+Notifications are sent and stored after the decision (step 5). If the API stops between steps 4 and 5, or step 5 fails, the decision says `notified` but nothing is stored as sent. On startup the API finds those decisions with the query below and sends them (DL-32). Each notification is rebuilt from the decision row with the same rule (DL-09), with the agent's name taken from the winning candidate row. It keeps the same `notification_id`, which is also in the payload, so delivery is at least once: a receiver may get one twice and can recognise the repeat by that id.
+
+```sql
+SELECT
+    d.decision_id, d.case_id, d.criticality, d.severity,
+    d.winner_agent_id, w.agent_name AS winner_name, d.summary
+FROM routing_decisions AS d
+LEFT ANY JOIN (SELECT decision_id, agent_name FROM routing_candidates WHERE won) AS w
+  ON w.decision_id = d.decision_id
+WHERE d.notified
+  AND d.decision_id NOT IN (SELECT decision_id FROM notifications)
+ORDER BY d.decided_at, d.recorded_at, d.decision_id
+```
+
+It runs with `join_use_nulls = 1`, so an escalation has `NULL` for its winner's name, and `ANY` returns each decision once. It runs once per start and reads all three tables in full, which is fine at this size.
 
 ## Why it is modelled this way
 
@@ -377,4 +393,5 @@ This tells a manager whether cases are blocked by shifts, time off, severity per
 
 - **One API instance.** Edits are checked against `expectedVersion` and written as current version + 1 under a per-record lock in the API process (DL-21, DL-22). ClickHouse has no compare-and-set, so a second API instance would need a shared lock before concurrent edits are safe again.
 - **FINAL at scale.** `FINAL` gets slower as versioned tables grow. At thousands of agents the fix is a scheduled `OPTIMIZE ... FINAL`, or reading current state from a materialised "latest" table.
+- **Notifications are retried only at startup.** A notification that could not be stored is sent again at the next API start, not sooner (DL-32). The request that hit the failure gets a 500 although its case is stored and routed. A real webhook would need a background retry with a back-off, and its receiver must ignore a repeated `notificationId`, which every payload carries.
 - **No case lifecycle.** Cases are routed once at creation (DL-10). There is no status (open, solved), reassignment workflow or SLA tracking in v1, and load counts assignments made, not open cases held.
