@@ -8,7 +8,7 @@ Version 1 of a support tool that routes every new case to the right agent and re
 
 ## Run it
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine with Compose v2), running, and ports 8080 and 8123 free. Nothing else: Node is only needed for the tests.
+You need Git and [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine with Compose v2), running, and ports 8080 and 8123 free. Nothing else: Node is only needed for the tests and the scenario script.
 
 ```sh
 git clone https://github.com/awadhana/support-case-router.git
@@ -16,7 +16,7 @@ cd support-case-router
 docker compose up --build -d
 ```
 
-The first start takes about two minutes: it downloads the images, builds the API and the web app, creates the tables, imports the raw agent export and seeds the scenario week. When the command returns, open:
+The first start downloads the ClickHouse, Node and nginx images, builds the API and the web app, creates the tables, imports the raw agent export, seeds the scenario week and routes its cases. Allow a few minutes for the downloads; with the images already on the machine it took 22 seconds from a fresh clone (measured on 2026-12-18). The command returns once all three services are healthy, which `docker compose ps` confirms. Then open:
 
 - **App:** http://localhost:8080
 - **API health:** http://localhost:8080/api/health, which answers `{"status":"ok","clickhouse":"ok"}`
@@ -73,7 +73,7 @@ npx playwright install chromium   # once, downloads the test browser
 npm run test:e2e
 ```
 
-- To use a browser that is already installed instead of downloading one, set `E2E_BROWSER_CHANNEL` to `msedge` or `chrome`.
+- To use a browser that is already installed instead of downloading one, set `E2E_BROWSER_CHANNEL` to `msedge` or `chrome`: `E2E_BROWSER_CHANNEL=msedge npm run test:e2e` in bash, or `$env:E2E_BROWSER_CHANNEL='msedge'; npm run test:e2e` in PowerShell.
 - `E2E_BASE_URL` points the tests at another address (default `http://localhost:8080`).
 - The tests need the seeded scenario data. Each run adds one case, titled "E2E test case", because cases are append-only; the test agent is deleted again.
 
