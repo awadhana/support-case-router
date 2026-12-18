@@ -25,7 +25,7 @@ test('each screen loads with data', async ({ page }) => {
 });
 
 test('creating a case lands on its routing explanation', async ({ page }) => {
-  const title = `E2E replica lag ${String(Date.now())}`;
+  const title = `E2E test case, safe to ignore (${String(Date.now())})`;
   await page.goto('/cases');
   await page.getByRole('link', { name: 'New case' }).click();
 
