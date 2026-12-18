@@ -214,7 +214,7 @@ export function AgentsPage() {
                       >
                         {a.name}
                       </button>
-                      <p className="text-small text-ink-faint">{a.email}</p>
+                      <p className="text-small break-all text-ink-faint">{a.email}</p>
                       {a.dataFlags.length > 0 && (
                         <p className="mt-1 flex flex-wrap gap-1.5">
                           {a.dataFlags.map((flag) => (
@@ -225,21 +225,21 @@ export function AgentsPage() {
                         </p>
                       )}
                     </td>
-                    <td className="whitespace-nowrap">
+                    <td>
                       {state !== undefined && (
                         <Badge tone={SHIFT_TONE[state]}>{SHIFT_LABEL[state]}</Badge>
                       )}
                       <p className="mt-1 text-small text-ink-faint">
                         {now.data === undefined
                           ? ''
-                          : `${timeInZone(now.data.at, a.timeZone)} in ${a.timeZone}`}
+                          : `${timeInZone(now.data.at, a.timeZone)} in ${a.timeZone.replaceAll('_', ' ')}`}
                       </p>
                     </td>
                     <td>
                       <LevelBadge level={a.level} />
                     </td>
                     <td className="text-ink-soft">{a.region}</td>
-                    <td className="whitespace-nowrap">
+                    <td>
                       {a.severities.length === 0 ? (
                         <span className="text-ink-soft">None</span>
                       ) : (
@@ -251,7 +251,7 @@ export function AgentsPage() {
                     </td>
                     <td>
                       {topSkills(a.skills, 3).map(([skill, level]) => (
-                        <p key={skill} className="whitespace-nowrap">
+                        <p key={skill}>
                           {label(skill)} <span className="text-ink-faint">{level}/5</span>
                         </p>
                       ))}

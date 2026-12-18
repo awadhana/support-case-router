@@ -17,13 +17,13 @@ export function Table({
         <thead>
           <tr className="border-b border-line text-small text-ink-faint">
             {columns.map((c) => (
-              <th key={c} scope="col" className="px-4 py-3 font-medium first:pl-6 last:pr-6">
+              <th key={c} scope="col" className="px-2.5 py-3 font-medium first:pl-6 last:pr-6">
                 {c}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-line [&_td]:px-4 [&_td]:py-3.5 [&_td:first-child]:pl-6 [&_td:last-child]:pr-6">
+        <tbody className="divide-y divide-line [&_td]:px-2.5 [&_td]:py-3.5 [&_td:first-child]:pl-6 [&_td:last-child]:pr-6">
           {children}
         </tbody>
       </table>
