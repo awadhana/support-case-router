@@ -19,6 +19,7 @@ Where the brief is silent, the decision is made here. Code follows this log; if 
 | DL-11 | Bad data | Bad data is fixed only in the importer, and listed in `docs/import-report.md`. |
 | DL-12 | Time | The engine gets `now` as input. `decided_at` = business time; `recorded_at` = wall clock. |
 | DL-13 | Config traceability | Each decision stores a hash of the routing config. |
+| DL-14 | EMEA cut-off boundary | "After 15:00" includes 15:00: an EMEA L1 is excluded from a Sev-2 case received at 15:00:00.000 local time or later that day. |
 
 ## Data issues
 
@@ -44,5 +45,5 @@ Every change is listed row by row in `docs/import-report.md` (DL-11). Only D2, D
 | Stakeholder | Request | Decision | Notes |
 |---|---|---|---|
 | Head of Support | Criticality 5 goes to whoever is online, any level, if no L2 is free. | Push back | Counter-offer: urgent escalation for criticality 4-5. |
-| EMEA Support Manager | No Sev-2 to EMEA L1s after 15:00 local time. | Build | Reason code `EMEA_L1_SEV2_AFTER_15`. |
+| EMEA Support Manager | No Sev-2 to EMEA L1s after 15:00 local time. | Build | Reason code `EMEA_L1_SEV2_AFTER_15`. Applies from 15:00 local inclusive (DL-14). |
 | RevOps | Billing cases skip levels and go to the highest billing skill. | Defer | Ignores availability and makes one person a single point of failure. |

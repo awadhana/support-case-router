@@ -142,7 +142,7 @@ Seed accounts and cases that exercise every rule, including the brief's five sce
 
 - [ ] At least 8 accounts covering every criticality from 0 to 5
 - [ ] At least 15 cases, including S1-S5 with the brief's received times, criticality, severity and skills
-- [ ] Cases are routed by the same service as the API, not inserted with fixed outcomes
+- [ ] Cases are stored without outcomes; routing them is #31
 - [ ] No real customer data
 
 ### #21 Availability: local hours, overnight, DST, time off
@@ -249,6 +249,7 @@ Load inputs from ClickHouse, call the pure engine and store the result.
 - [ ] `recorded_at` = wall clock, `decided_at` = business time (DL-12)
 - [ ] A re-route appends a new decision and never updates rows (DL-10)
 - [ ] All SQL lives in `apps/api/src/repos` with `{name:Type}` parameters
+- [ ] On startup, routes any case with no decision, in received order, through this same service (seeded cases included)
 
 ### #32 Mock webhook, urgent crit 4-5 escalations
 Parent: #5 | P0 | XS | 0.1 h | Above line

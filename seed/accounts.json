@@ -1,0 +1,11 @@
+[
+  { "name": "Bluefin Logistics", "criticality": 0, "region": "EMEA" },
+  { "name": "Copperleaf Retail", "criticality": 1, "region": "AMER" },
+  { "name": "Juniper Labs", "criticality": 1, "region": "APAC" },
+  { "name": "Driftwood Games", "criticality": 2, "region": "APAC" },
+  { "name": "Harbor Media", "criticality": 2, "region": "EMEA" },
+  { "name": "Ember Health", "criticality": 3, "region": "AMER" },
+  { "name": "Fjord Energy", "criticality": 4, "region": "EMEA" },
+  { "name": "Ironbark Mining", "criticality": 4, "region": "APAC" },
+  { "name": "Granite Payments", "criticality": 5, "region": "AMER" }
+]
