@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, place, weekFromUrl, weekOf } from './week.js';
+import { addDays, place, rangeFromUrl, weekFromUrl, weekOf } from './week.js';
 
 describe('week timeline', () => {
   it('finds the Monday of a week in UTC, also from a Sunday', () => {
@@ -13,6 +13,16 @@ describe('week timeline', () => {
     expect(weekFromUrl(null)).toBe('2027-03-15');
     expect(weekFromUrl('nonsense')).toBe('2027-03-15');
     expect(weekFromUrl('2026-12-18')).toBe('2026-12-14');
+  });
+
+  it('reads the manager range from the URL, and falls back to the scenario week', () => {
+    const scenario = { first: '2027-03-15', last: '2027-03-21' };
+    expect(rangeFromUrl(new URLSearchParams())).toEqual(scenario);
+    expect(rangeFromUrl(new URLSearchParams('from=2027-03-20&to=2027-03-01'))).toEqual(scenario);
+    expect(rangeFromUrl(new URLSearchParams('from=2026-12-01&to=2026-12-18'))).toEqual({
+      first: '2026-12-01',
+      last: '2026-12-18',
+    });
   });
 
   it('places a span on the track and cuts it at the edges', () => {

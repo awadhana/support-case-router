@@ -3,33 +3,6 @@ import { Card } from '../components/Card.js';
 import { PageHeader } from '../components/PageHeader.js';
 import { EmptyState } from '../components/States.js';
 
-/** Each screen is a titled frame until its own task builds it (#39 to #43). */
-function Placeholder({ title, lead, hint }: { title: string; lead: string; hint: string }) {
-  return (
-    <>
-      <PageHeader title={title} lead={lead} />
-      <Card>
-        <EmptyState
-          title="This screen is not built yet"
-          hint={hint}
-          action={
-            <ButtonLink to="/components" variant="quiet">
-              See the shared components
-            </ButtonLink>
-          }
-        />
-      </Card>
-    </>
-  );
-}
-
-export const ManagerPage = () => (
-  <Placeholder
-    title="Manager view"
-    lead="How the load is spread, and why agents were left out."
-    hint="The manager view comes with task #43."
-  />
-);
 export const NotFoundPage = () => (
   <>
     <PageHeader title="Page not found" lead="There is nothing at this address." />

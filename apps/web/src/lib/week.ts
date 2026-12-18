@@ -40,3 +40,18 @@ export function place(
   const right = Math.min(1, (Date.parse(end) - a) / span);
   return right <= left ? undefined : { left: left * 100, width: (right - left) * 100 };
 }
+
+const isDate = (value: string | null): value is string =>
+  value !== null && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+
+/**
+ * The manager view's date range from the URL: first and last day (UTC), both included.
+ * Anything missing, malformed or reversed gives the scenario week.
+ */
+export function rangeFromUrl(params: URLSearchParams): { first: string; last: string } {
+  const first = params.get('from');
+  const last = params.get('to');
+  return isDate(first) && isDate(last) && first <= last
+    ? { first, last }
+    : { first: SCENARIO_WEEK, last: addDays(SCENARIO_WEEK, 6) };
+}

@@ -8,8 +8,9 @@ import { AvailabilityPage } from './pages/AvailabilityPage.js';
 import { CaseDetailPage } from './pages/CaseDetailPage.js';
 import { CasesPage } from './pages/CasesPage.js';
 import { ComponentsPage } from './pages/ComponentsPage.js';
+import { ManagerPage } from './pages/ManagerPage.js';
 import { NewCasePage } from './pages/NewCasePage.js';
-import { ManagerPage, NotFoundPage } from './pages/placeholders.js';
+import { NotFoundPage } from './pages/placeholders.js';
 
 const queryClient = new QueryClient({
   defaultOptions: {
