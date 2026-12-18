@@ -4,7 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readRawFiles } from '../import/files.js';
 import { importRawExport } from '../import/run.js';
 import { mockNotifier } from '../notifications/notifier.js';
+import { accountRepo } from '../repos/accounts.js';
 import { agentRepo } from '../repos/agents.js';
+import { caseRepo } from '../repos/cases.js';
 import { importRepo } from '../repos/imports.js';
 import { routingStore } from '../repos/routing.js';
 import { seedRepo } from '../repos/seed.js';
@@ -15,24 +17,27 @@ import { seedOnce } from '../seed/run.js';
 import { readSeed } from '../seed/seed.js';
 import { testApp } from '../test/api.js';
 import { createTestDatabase, migrateTestDatabase, type TestDatabase } from '../test/clickhouse.js';
-import type { LoadDto } from './routes.js';
+import type { ExclusionsDto, LoadDto } from './routes.js';
 
 let db: TestDatabase;
 let app: FastifyInstance;
+
+const routing = (store = routingStore(db.client)) =>
+  routingService({
+    agents: agentRepo(db.client),
+    timeOff: timeOffRepo(db.client),
+    store,
+    config: routingConfig(),
+    notifier: mockNotifier(),
+    clock: () => DateTime.utc(),
+  });
 
 beforeAll(async () => {
   db = await createTestDatabase();
   await migrateTestDatabase(db.client);
   await importRawExport(importRepo(db.client), await readRawFiles(), DateTime.utc());
   await seedOnce(seedRepo(db.client), await readSeed(), DateTime.utc());
-  await routingService({
-    agents: agentRepo(db.client),
-    timeOff: timeOffRepo(db.client),
-    store: routingStore(db.client),
-    config: routingConfig(),
-    notifier: mockNotifier(),
-    clock: () => DateTime.utc(),
-  }).routeUnrouted();
+  await routing().routeUnrouted();
   app = testApp(db);
 });
 afterAll(async () => {
@@ -111,8 +116,62 @@ describe('GET /api/analytics/load (#35)', () => {
   });
 });
 
+const reasons = async (query: Record<string, string>) =>
+  (await get('exclusions', query)).json<ExclusionsDto>();
+const rows = (body: ExclusionsDto) =>
+  body.reasons.map((r) => [r.reason, r.exclusions, r.cases, r.agents]);
+const WEEK_REASONS = [
+  ['NOT_WORKING', 24, 12, 10],
+  ['SEVERITY_NOT_ALLOWED', 13, 8, 5],
+  ['ON_TIME_OFF', 12, 10, 4],
+  ['EMEA_L1_SEV2_AFTER_15', 1, 1, 1],
+];
+
+describe('GET /api/analytics/exclusions (#36)', () => {
+  it('returns the scenario week: own-level exclusions by reason, most frequent first', async () => {
+    const body = await reasons(WEEK);
+    expect([body.from, body.to]).toEqual(['2027-03-15T00:00:00.000Z', '2027-03-20T00:00:00.000Z']);
+    expect(rows(body)).toEqual(WEEK_REASONS);
+  });
+
+  it('includes from and excludes to, to the millisecond (DL-34)', async () => {
+    const first = async (query: Record<string, string>, reason: string) =>
+      (await reasons(query)).reasons.find((r) => r.reason === reason)?.exclusions;
+    expect(await first({ from: C05, to: WEEK.to }, 'NOT_WORKING')).toBe(24);
+    expect(await first({ from: plusOneMs(C05), to: WEEK.to }, 'NOT_WORKING')).toBe(23);
+    expect(await first({ from: WEEK.from, to: C01 }, 'SEVERITY_NOT_ALLOWED')).toBe(12);
+    expect(await first({ from: WEEK.from, to: plusOneMs(C01) }, 'SEVERITY_NOT_ALLOWED')).toBe(13);
+  });
+
+  it('returns no reasons for a range with no decision, and 400 for a bad range', async () => {
+    const empty = await reasons({ from: '2027-03-14T00:00:00Z', to: C05 });
+    expect([empty.to, empty.reasons]).toEqual([C05, []]);
+    expect((await get('exclusions', { from: WEEK.to, to: WEEK.from })).statusCode).toBe(400);
+  });
+
+  it('does not count candidates whose decision was never stored (DL-36)', async () => {
+    const account = (await accountRepo(db.client).list())[0];
+    await caseRepo(db.client).insert({
+      case_id: 'ORPHAN',
+      account_id: account?.account_id ?? '',
+      title: 'decision write fails',
+      severity: 1,
+      required_skills: [],
+      received_at: '2027-04-02 10:00:00.000',
+      created_at: '2027-04-02 10:00:00.000',
+    });
+    const crashing = {
+      ...routingStore(db.client),
+      writeDecision: () => Promise.reject(new Error('crash before the decision row')),
+    };
+    await expect(routing(crashing).routeCase('ORPHAN')).rejects.toThrow('crash before');
+    const april = await reasons({ from: '2027-04-01T00:00:00Z', to: '2027-05-01T00:00:00Z' });
+    expect(april.reasons).toEqual([]);
+  });
+});
+
 describe('after an agent is deleted (DL-23, DL-35)', () => {
-  it('drops Liam from the load but keeps his assignments in the totals', async () => {
+  it('drops Liam from the load but keeps his assignments in the totals and the exclusions', async () => {
     const liam = (await agentRepo(db.client).list({ q: 'Liam' }))[0];
     const deleted = await app.inject({
       method: 'DELETE',
@@ -124,5 +183,7 @@ describe('after an agent is deleted (DL-23, DL-35)', () => {
     expect(body.agents).toHaveLength(9);
     expect(of(body, "Liam O'Connor")).toBeUndefined();
     expect(body.totals).toEqual({ decisions: 15, assigned: 13, sev12Assigned: 7, escalated: 2 });
+    // Agents count as recorded in the exclusions, so nothing changes there (DL-36).
+    expect(rows(await reasons(WEEK))).toEqual(WEEK_REASONS);
   });
 });

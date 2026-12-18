@@ -17,7 +17,13 @@ export interface LoadDto {
   }[];
 }
 
-/** #35: manager analytics over the routing records, for a time range (DL-34). */
+export interface ExclusionsDto {
+  from: string;
+  to: string;
+  reasons: { reason: string; exclusions: number; cases: number; agents: number }[];
+}
+
+/** #35, #36: manager analytics over the routing records, for a time range (DL-34). */
 export function registerAnalyticsRoutes(app: FastifyInstance, deps: { analytics: AnalyticsRepo }) {
   const { analytics } = deps;
 
@@ -44,5 +50,10 @@ export function registerAnalyticsRoutes(app: FastifyInstance, deps: { analytics:
         sev12Assigned: a.sev12_assigned,
       })),
     };
+  });
+
+  app.get('/api/analytics/exclusions', async (request): Promise<ExclusionsDto> => {
+    const range = toRange(validate(rangeQuery, request.query));
+    return { ...range.iso, reasons: await analytics.exclusionReasons(range.from, range.to) };
   });
 }

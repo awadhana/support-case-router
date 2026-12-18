@@ -380,21 +380,30 @@ WHERE decided_at >= {from:DateTime64(3, 'UTC')}
 
 ### Q2: why agents were excluded
 
+`GET /api/analytics/exclusions?from=&to=` (DL-34, DL-36).
+
 ```sql
-SELECT
-    arrayJoin(exclusion_reasons) AS reason,
-    count()                      AS exclusions,
-    uniqExact(case_id)           AS cases,
-    uniqExact(agent_id)          AS agents
+SELECT arrayJoin(exclusion_reasons) AS reason,
+       count() AS exclusions,
+       uniqExact(case_id) AS cases,
+       uniqExact(agent_id) AS agents
 FROM routing_candidates
 WHERE NOT eligible
+  AND NOT has(exclusion_reasons, 'WRONG_LEVEL')
   AND decided_at >= {from:DateTime64(3, 'UTC')}
   AND decided_at <  {to:DateTime64(3, 'UTC')}
+  AND decision_id IN
+      (
+          SELECT decision_id
+          FROM routing_decisions
+          WHERE decided_at >= {from:DateTime64(3, 'UTC')}
+            AND decided_at <  {to:DateTime64(3, 'UTC')}
+      )
 GROUP BY reason
-ORDER BY exclusions DESC
+ORDER BY exclusions DESC, reason ASC
 ```
 
-This tells a manager whether cases are blocked by shifts, time off, severity permissions or the EMEA cut-off.
+This tells a manager how often shifts, time off, severity permissions or the EMEA cut-off kept an agent of the right level out of a case. Rows with `WRONG_LEVEL` are left out, because every decision has them. An agent with two codes counts under both, and an exclusion does not mean the case went unassigned. The `IN` filter leaves out candidates whose decision was never stored.
 
 ## Limitations
 

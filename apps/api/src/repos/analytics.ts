@@ -16,11 +16,20 @@ export interface LoadTotals {
   escalated: number;
 }
 
+export interface ExclusionRow {
+  reason: string;
+  exclusions: number;
+  cases: number;
+  agents: number;
+}
+
 export interface AnalyticsRepo {
   /** Q1 (DL-35): every live agent with assignments in [from, to), busiest first. */
   loadPerAgent(from: string, to: string): Promise<LoadRow[]>;
   /** DL-35: decisions in [from, to), whoever won them. */
   loadTotals(from: string, to: string): Promise<LoadTotals>;
+  /** Q2 (DL-36): own-level exclusions of stored decisions in [from, to), by reason code. */
+  exclusionReasons(from: string, to: string): Promise<ExclusionRow[]>;
 }
 
 /** DL-34: `from` is included and `to` is not. Written once, used by every analytics query. */
@@ -84,6 +93,24 @@ export function analyticsRepo(client: ClickHouseClient): AnalyticsRepo {
         found[0] ?? { decisions: 0, assigned: 0, sev12_assigned: 0, escalated: 0 },
         keys,
       );
+    },
+    async exclusionReasons(from, to) {
+      const found = await rows<Record<keyof ExclusionRow, string | number>>(
+        `SELECT arrayJoin(exclusion_reasons) AS reason,
+                count() AS exclusions,
+                uniqExact(case_id) AS cases,
+                uniqExact(agent_id) AS agents
+         FROM routing_candidates
+         WHERE NOT eligible
+           AND NOT has(exclusion_reasons, 'WRONG_LEVEL')
+           AND ${IN_RANGE}
+           AND decision_id IN (SELECT decision_id FROM routing_decisions WHERE ${IN_RANGE})
+         GROUP BY reason
+         ORDER BY exclusions DESC, reason ASC`,
+        from,
+        to,
+      );
+      return found.map((r) => toCounts(r, ['exclusions', 'cases', 'agents']) as ExclusionRow);
     },
   };
 }
