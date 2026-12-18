@@ -45,8 +45,8 @@ The plan was 6 to 8 hours. Building came in under the estimates and planning cam
 | RevOps: billing cases straight to the highest billing skill | Defer | It ignores who is working and makes one person a single point of failure. Worth revisiting with a billing queue and at least two people in it. |
 | EMEA manager: no Sev-2 to EMEA L1s after 15:00 local | Built | A small rule with a clear owner and its own reason code. |
 | #13 CI | Cut | The checks run locally with one command each. |
-| #14 Questions to the recruiter | Cut | No time for answers. The assumptions are in the decision log. |
-| #34 Health and errors as its own task | Folded into #28 | It was part of building the API anyway. |
+| #14 Questions to the recruiter | Cut | Deadline, assumptions recorded instead. The questions are listed as open questions in the decision log. |
+| #34 Health and errors as its own task | Cut | Folded into #28. It was part of building the API anyway. |
 | #37 Q3, escalation rate by criticality and hour | Cut | The brief asks for two queries. |
 | #44 Accessibility audit | Cut | The basics are in each screen's criteria: keyboard access, labels, text with every colour. |
 | #53 Demo script | Cut | The README walk-through covers it. |
