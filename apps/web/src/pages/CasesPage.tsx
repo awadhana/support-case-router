@@ -8,17 +8,13 @@ import { PageHeader } from '../components/PageHeader.js';
 import { EmptyState, QueryState } from '../components/States.js';
 import { Table } from '../components/Table.js';
 import { api } from '../lib/api.js';
-import { filterCases, filtersFromUrl, type CaseDto } from '../lib/cases.js';
+import { filterCases, filtersFromUrl, ownerText, type CaseDto } from '../lib/cases.js';
 import { formatUtc } from '../lib/time.js';
 
 /** Who has the case: the owner, or in words why there is none. */
 function Owner({ kase }: { kase: CaseDto }) {
   if (kase.owner !== null) return <span className="font-medium">{kase.owner.name}</span>;
-  return (
-    <span className="text-ink-soft">
-      {kase.status === 'ESCALATED' ? 'Escalation channel' : 'Nobody yet'}
-    </span>
-  );
+  return <span className="text-ink-soft">{ownerText(kase)}</span>;
 }
 
 /** #41: every case with its outcome and owner. A row opens the routing explanation. */
@@ -30,13 +26,14 @@ export function CasesPage() {
     queryKey: ['cases'],
     queryFn: () => api.get<{ cases: CaseDto[] }>('/api/cases'),
   });
-  const setFilter = (name: 'status' | 'severity', value: string) => {
+  const setFilter = (name: 'status' | 'severity' | 'q', value: string) => {
     const next = new URLSearchParams(params);
     if (value === '') next.delete(name);
     else next.set(name, value);
     setParams(next, { replace: true });
   };
-  const filtered = filters.status !== '' || filters.severity !== 0;
+  const filtered =
+    filters.status !== '' || filters.severity !== 0 || (params.get('q') ?? '') !== '';
 
   return (
     <>
@@ -46,6 +43,22 @@ export function CasesPage() {
       />
       <Card padded={false}>
         <div className="flex flex-wrap items-end gap-4 border-b border-line px-6 py-4">
+          <div className="w-64">
+            <Field label="Search">
+              {(control) => (
+                <input
+                  {...control}
+                  type="search"
+                  placeholder="Case, account, title or owner"
+                  className={inputClass}
+                  value={params.get('q') ?? ''}
+                  onChange={(e) => {
+                    setFilter('q', e.target.value);
+                  }}
+                />
+              )}
+            </Field>
+          </div>
           <div className="w-44">
             <Field label="Outcome">
               {(control) => (
@@ -123,7 +136,7 @@ export function CasesPage() {
               return (
                 <EmptyState
                   title="No case matches these filters"
-                  hint="Choose another outcome or severity, or clear the filters to see every case."
+                  hint="Change the search, choose another outcome or severity, or clear the filters to see every case."
                   action={
                     <Button
                       onClick={() => {

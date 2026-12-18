@@ -31,7 +31,7 @@ The data is the scenario week from the brief, 15 to 19 March 2027: 10 agents, 9 
 
 | Screen | Address | It answers |
 |---|---|---|
-| Cases | http://localhost:8080/cases | Who has each case. Filter by outcome and severity; a row opens its explanation. |
+| Cases | http://localhost:8080/cases | Who has each case. Search by case, account, title or owner, filter by outcome and severity; a row opens its explanation. |
 | Routing explanation | http://localhost:8080/cases/S2 | Why this case went where it did: the answer first, then the steps, then every agent considered. http://localhost:8080/cases/S3 is an escalation. |
 | New case | http://localhost:8080/cases/new | Create a case; it is routed at once and its explanation opens. |
 | Agents | http://localhost:8080/agents | Who can take cases and who is on shift right now. Click a name to edit. |

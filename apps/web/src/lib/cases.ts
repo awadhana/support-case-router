@@ -19,6 +19,8 @@ export interface CaseFilters {
   status: CaseStatus | '';
   /** 0 means every severity. */
   severity: number;
+  /** Text to find in the case id, account, title or owner (#64). Missing or empty means all. */
+  q?: string;
 }
 
 const STATUSES: readonly string[] = ['ASSIGNED', 'ESCALATED', 'NOT_ROUTED'];
@@ -27,17 +29,35 @@ const STATUSES: readonly string[] = ['ASSIGNED', 'ESCALATED', 'NOT_ROUTED'];
 export function filtersFromUrl(params: URLSearchParams): CaseFilters {
   const status = params.get('status') ?? '';
   const severity = Number(params.get('severity'));
+  const q = (params.get('q') ?? '').trim();
   return {
     status: STATUSES.includes(status) ? (status as CaseStatus) : '',
     severity: [1, 2, 3].includes(severity) ? severity : 0,
+    ...(q === '' ? {} : { q }),
   };
+}
+
+/** What the Owner column shows: the owner's name, or why there is none. */
+export function ownerText(c: CaseDto): string {
+  if (c.owner !== null) return c.owner.name ?? '';
+  return c.status === 'ESCALATED' ? 'Escalation channel' : 'Nobody yet';
+}
+
+/** DL-50: the search finds any part of the case id, account, title or owner, in any letter case. */
+function matchesSearch(c: CaseDto, q: string): boolean {
+  const needle = q.trim().toLowerCase();
+  if (needle === '') return true;
+  return [c.id, c.account.name ?? '', c.title, ownerText(c)].some((text) =>
+    text.toLowerCase().includes(needle),
+  );
 }
 
 export const filterCases = (cases: CaseDto[], filters: CaseFilters): CaseDto[] =>
   cases.filter(
     (c) =>
       (filters.status === '' || c.status === filters.status) &&
-      (filters.severity === 0 || c.severity === filters.severity),
+      (filters.severity === 0 || c.severity === filters.severity) &&
+      matchesSearch(c, filters.q ?? ''),
   );
 
 /** The new case form as the user fills it in. */
