@@ -14,7 +14,7 @@ import { Table } from '../components/Table.js';
 import { useToast } from '../components/Toast.js';
 import type { AvailabilityAgent } from '../lib/agents.js';
 import { api, fieldErrors } from '../lib/api.js';
-import { formatInZone, formatUtc, formatUtcDay, timeInZone } from '../lib/time.js';
+import { formatUtc, formatUtcDay, timeInZone, timeOffRange } from '../lib/time.js';
 import { addDays, place, SCENARIO_WEEK, weekFromUrl, weekOf } from '../lib/week.js';
 
 type TimeOff = AvailabilityAgent['timeOff'][number];
@@ -408,14 +408,18 @@ export function AvailabilityPage() {
             ) : (
               <Table
                 caption="Time off in this week"
-                columns={['Agent', 'From (local)', 'Until (local)', 'Note', '']}
+                columns={['Agent', 'From (local)', 'To (local)', 'Note', '']}
               >
                 {availability.data.agents.flatMap((a) =>
                   a.timeOff.map((t) => (
                     <tr key={t.id}>
                       <td className="font-medium">{a.name}</td>
-                      <td className="whitespace-nowrap">{formatInZone(t.startsAt, a.timeZone)}</td>
-                      <td className="whitespace-nowrap">{formatInZone(t.endsAt, a.timeZone)}</td>
+                      <td className="whitespace-nowrap">
+                        {timeOffRange(t.startsAt, t.endsAt, a.timeZone).from}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {timeOffRange(t.startsAt, t.endsAt, a.timeZone).until}
+                      </td>
                       <td className="text-ink-soft">{t.note === '' ? 'No note' : t.note}</td>
                       <td className="text-right">
                         <Button

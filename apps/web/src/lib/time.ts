@@ -36,3 +36,21 @@ export function formatLocalStamp(stamp: string): { time: string; zone: string } 
   const [year = '', month = '', day = ''] = date.split('-');
   return { time: `${weekday} ${day} ${MONTHS[Number(month) - 1] ?? ''} ${year}, ${time}`, zone };
 }
+
+/**
+ * A time off entry in the agent's zone. Whole local days (DL-27) show their last day, not the
+ * midnight after it: "Mon 15 Mar 2027" and "through Fri 19 Mar 2027". Anything else shows its
+ * times: "Mon 15 Mar 2027, 09:00" and "until Mon 15 Mar 2027, 12:00".
+ */
+export function timeOffRange(
+  startsAt: string,
+  endsAt: string,
+  zone: string,
+): { from: string; until: string } {
+  const from = formatInZone(startsAt, zone);
+  const until = formatInZone(endsAt, zone);
+  if (!from.endsWith(', 00:00') || !until.endsWith(', 00:00'))
+    return { from, until: `until ${until}` };
+  const lastDay = formatInZone(new Date(Date.parse(endsAt) - 1).toISOString(), zone);
+  return { from: from.slice(0, -7), until: `through ${lastDay.slice(0, -7)}` };
+}
