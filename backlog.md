@@ -6,8 +6,8 @@ Central Support System v1. Issue numbers below are the GitHub issue numbers. Epi
 - **MVP line:** P0 and P1 are Above line. P2 is Below line and is cut unless time remains.
 - **Size:** XS, S, M (relative effort). **Estimate:** hours.
 - **Estimates assume AI-assisted work** (Claude Code drafts, I review and test), against the brief's 6-8 h timebox.
-- **Totals:** 10.5 h in total, 8.15 h Above line and 2.35 h Below line. #14 (0.1 h) was cut and is not counted.
-- **Below the line:** #13 CI, #34 health and errors (folded into #28), #37 Q3, #44 accessibility audit (basics stay in each screen's criteria), #53 demo script, #54 Playwright, #55 re-route, #56 auth, #57 OpenAPI, #62 confirm action for data flags, #63 safe retry on case creation. Nothing the brief explicitly requires is below the line.
+- **Totals:** 10.5 h in total, 8.45 h Above line and 2.05 h Below line. #14 (0.1 h) was cut and is not counted.
+- **Below the line:** #13 CI, #34 health and errors (folded into #28), #37 Q3, #44 accessibility audit (basics stay in each screen's criteria), #53 demo script, #55 re-route, #56 auth, #57 OpenAPI, #62 confirm action for data flags, #63 safe retry on case creation. Nothing the brief explicitly requires is below the line.
 
 ## Epics
 
@@ -462,14 +462,17 @@ Script for the 20-minute live demo.
 - [ ] Covers the board walkthrough and AI usage slots
 - [ ] Includes a fallback if the live app fails
 
-### #54 Playwright smoke test
-Parent: #7 | P2 | S | 0.3 h | Below line
+### #54 Playwright end-to-end tests
+Parent: #7 | P1 | S | 0.3 h | Above line
 
-End-to-end smoke test of the main flow.
+End-to-end tests of the key journeys, against the running Docker stack. Moved above the line on 2026-12-18.
 
-- [ ] Creates a case in the queue and opens its explanation
-- [ ] Runs against `docker compose up`
-- [ ] Runs in CI
+- [ ] Creates a case and lands on its routing explanation
+- [ ] The S3 escalation shows its reasons
+- [ ] Edits an agent, including the message when someone else changed it
+- [ ] Each screen loads with data
+- [ ] One npm script, documented in the README, against `docker compose up`
+- [ ] Each test was seen failing once
 
 ### #55 Re-route when agent leaves mid-shift
 Parent: #4 | P2 | M | 0.6 h | Below line
