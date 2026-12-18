@@ -3,16 +3,11 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout.js';
 import { ToastProvider } from './components/Toast.js';
 import { ApiError } from './lib/api.js';
+import { CaseDetailPage } from './pages/CaseDetailPage.js';
 import { CasesPage } from './pages/CasesPage.js';
 import { ComponentsPage } from './pages/ComponentsPage.js';
 import { NewCasePage } from './pages/NewCasePage.js';
-import {
-  AgentsPage,
-  AvailabilityPage,
-  CaseDetailPage,
-  ManagerPage,
-  NotFoundPage,
-} from './pages/placeholders.js';
+import { AgentsPage, AvailabilityPage, ManagerPage, NotFoundPage } from './pages/placeholders.js';
 
 const queryClient = new QueryClient({
   defaultOptions: {

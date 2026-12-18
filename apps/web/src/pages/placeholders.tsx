@@ -23,13 +23,6 @@ function Placeholder({ title, lead, hint }: { title: string; lead: string; hint:
   );
 }
 
-export const CaseDetailPage = () => (
-  <Placeholder
-    title="Routing explanation"
-    lead="Why this case went where it did, readable in 30 seconds."
-    hint="The explanation comes with task #42."
-  />
-);
 export const AgentsPage = () => (
   <Placeholder
     title="Agents"
