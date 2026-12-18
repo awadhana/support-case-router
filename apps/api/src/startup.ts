@@ -6,6 +6,7 @@ import { loadMigrations } from './migrations/files.js';
 import { migrate } from './migrations/runner.js';
 import { importRepo } from './repos/imports.js';
 import { schemaMigrationsRepo } from './repos/schema-migrations.js';
+import { mockNotifier } from './notifications/notifier.js';
 import { agentRepo } from './repos/agents.js';
 import { routingStore } from './repos/routing.js';
 import { seedRepo } from './repos/seed.js';
@@ -33,6 +34,7 @@ export async function runStartupTasks(
     timeOff: timeOffRepo(client),
     store: routingStore(client),
     config: routingConfig(),
+    notifier: mockNotifier(log),
     clock: () => DateTime.utc(),
   }).routeUnrouted(log);
 }

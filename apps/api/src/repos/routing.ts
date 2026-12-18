@@ -1,6 +1,7 @@
 import type { ClickHouseClient } from '@clickhouse/client';
 import type { AgentLoad } from '@scr/routing';
 import { fromClickHouse } from '../http/time.js';
+import type { NotificationRow } from '../notifications/notifier.js';
 import type { CandidateRow, DecisionRow } from '../routing/rows.js';
 
 export interface StoredCase {
@@ -25,6 +26,7 @@ export interface RoutingStore {
   /** Each write carries a deduplication token, so a retry after a crash adds nothing. */
   writeCandidates(rows: CandidateRow[], token: string): Promise<void>;
   writeDecision(row: DecisionRow, token: string): Promise<void>;
+  writeNotifications(rows: NotificationRow[], token: string): Promise<void>;
 }
 
 export function routingStore(client: ClickHouseClient): RoutingStore {
@@ -96,5 +98,6 @@ export function routingStore(client: ClickHouseClient): RoutingStore {
     },
     writeCandidates: (values, token) => insert('routing_candidates', values, token),
     writeDecision: (row, token) => insert('routing_decisions', [row], token),
+    writeNotifications: (values, token) => insert('notifications', values, token),
   };
 }

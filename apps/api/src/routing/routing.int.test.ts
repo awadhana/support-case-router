@@ -11,6 +11,7 @@ import { seedOnce } from '../seed/run.js';
 import { readSeed } from '../seed/seed.js';
 import { createTestDatabase, migrateTestDatabase, type TestDatabase } from '../test/clickhouse.js';
 import { routingConfig } from './config.js';
+import { mockNotifier } from '../notifications/notifier.js';
 import { routingService } from './service.js';
 
 let db: TestDatabase;
@@ -31,6 +32,7 @@ const service = (store: RoutingStore = routingStore(db.client)) =>
     timeOff: timeOffRepo(db.client),
     store,
     config: routingConfig(),
+    notifier: mockNotifier(),
     clock: () => DateTime.utc(),
   });
 
@@ -106,5 +108,23 @@ describe('routing service against ClickHouse (#31)', () => {
       'SELECT DISTINCT rules_hash AS h FROM routing_decisions',
     );
     expect(hashes).toEqual([{ h: routingConfig().config.hash }]);
+  });
+
+  it('stores a mocked notification for every Sev-1/2 assignment and escalation (#32)', async () => {
+    const rows = await query<{ case_id: string; channel: string; urgent: boolean; status: string }>(
+      'SELECT case_id, channel, urgent, status FROM notifications ORDER BY case_id',
+    );
+    expect(rows.map((r) => [r.case_id, r.channel, r.urgent])).toEqual([
+      ['C02', 'AGENT_WEBHOOK', false],
+      ['C03', 'AGENT_WEBHOOK', false],
+      ['C07', 'AGENT_WEBHOOK', false],
+      ['C08', 'AGENT_WEBHOOK', false],
+      ['C09', 'AGENT_WEBHOOK', false],
+      ['S2', 'AGENT_WEBHOOK', false],
+      ['S3', 'ESCALATION_CHANNEL', true],
+      ['S4', 'ESCALATION_CHANNEL', false],
+      ['S5', 'AGENT_WEBHOOK', false],
+    ]);
+    expect(new Set(rows.map((r) => r.status))).toEqual(new Set(['MOCKED']));
   });
 });

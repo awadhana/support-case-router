@@ -5,6 +5,7 @@ import { fromClickHouse, toClickHouse } from '../http/time.js';
 import type { AgentRepo } from '../repos/agents.js';
 import type { RoutingStore } from '../repos/routing.js';
 import type { TimeOffRepo } from '../repos/time-off.js';
+import { sendAll, type Notifier } from '../notifications/notifier.js';
 import { toEngineAgent, toEngineTimeOff } from './inputs.js';
 import { toRows, type Trigger } from './rows.js';
 
@@ -13,6 +14,7 @@ export interface RoutingServiceDeps {
   timeOff: TimeOffRepo;
   store: RoutingStore;
   config: { config: RoutingConfig; json: string };
+  notifier: Notifier;
   /** Wall clock, for recorded_at (DL-12). */
   clock: () => DateTime;
 }
@@ -25,10 +27,10 @@ export interface RoutedCase {
 /**
  * #31: loads the inputs from ClickHouse, calls the pure engine and stores the result in
  * the order of data-model.md ("Writing a routing decision"). Business time is the case's
- * received time; recorded_at is the wall clock (DL-12).
+ * received time; recorded_at is the wall clock (DL-12). Notifications are sent last (#32).
  */
 export function routingService(deps: RoutingServiceDeps) {
-  const { agents, timeOff, store, config, clock } = deps;
+  const { agents, timeOff, store, config, notifier, clock } = deps;
   let configWritten = false;
 
   async function ensureConfig(): Promise<void> {
@@ -73,11 +75,14 @@ export function routingService(deps: RoutingServiceDeps) {
       accountId: kase.account_id,
       trigger,
       recordedAt: toClickHouse(clock()),
-      notified: false,
+      notified: decision.notifications.length > 0,
     });
     const id = rows.decision.decision_id;
     await store.writeCandidates(rows.candidates, `candidates:${id}`);
     await store.writeDecision(rows.decision, `decision:${id}`);
+    // #32: notifications go out after the decision is stored (data-model.md, step 5).
+    const sent = await sendAll(notifier, decision, id, clock());
+    if (sent.length > 0) await store.writeNotifications(sent, `notifications:${id}`);
     return { decisionId: id, decision };
   }
 

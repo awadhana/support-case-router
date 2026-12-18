@@ -4,6 +4,7 @@ import type { AgentRow } from '../import/normalize.js';
 import type { AgentRepo } from '../repos/agents.js';
 import type { RoutingStore, StoredCase } from '../repos/routing.js';
 import type { TimeOffRepo } from '../repos/time-off.js';
+import type { NotificationRow, OutgoingMessage } from '../notifications/notifier.js';
 import { routingConfig } from './config.js';
 import type { CandidateRow, DecisionRow } from './rows.js';
 import { routingService } from './service.js';
@@ -41,7 +42,10 @@ function fakes(opts: { failDecisionOnce?: boolean } = {}) {
   const writes: { kind: string; token: string; rows: unknown[] }[] = [];
   let fail = opts.failDecisionOnce ?? false;
   const store: RoutingStore = {
-    getCase: (id) => Promise.resolve(id === 'S1' ? s1 : undefined),
+    getCase: (id) =>
+      Promise.resolve(
+        id === 'S1' ? s1 : id === 'SEV2' ? { ...s1, case_id: 'SEV2', severity: 2 } : undefined,
+      ),
     accountCriticality: () => Promise.resolve(2),
     loads: () => Promise.resolve([]),
     unroutedCaseIds: () => Promise.resolve(['S1']),
@@ -61,6 +65,17 @@ function fakes(opts: { failDecisionOnce?: boolean } = {}) {
       writes.push({ kind: 'decision', token, rows: [row] });
       return Promise.resolve();
     },
+    writeNotifications: (rows: NotificationRow[], token) => {
+      writes.push({ kind: 'notifications', token, rows });
+      return Promise.resolve();
+    },
+  };
+  const sent: OutgoingMessage[] = [];
+  const notifier = {
+    send: (m: OutgoingMessage) => {
+      sent.push(m);
+      return Promise.resolve('MOCKED');
+    },
   };
   const agents = { list: () => Promise.resolve([liam]) } as unknown as AgentRepo;
   const timeOff = { listOverlapping: () => Promise.resolve([]) } as unknown as TimeOffRepo;
@@ -69,9 +84,10 @@ function fakes(opts: { failDecisionOnce?: boolean } = {}) {
     timeOff,
     store,
     config: routingConfig(),
+    notifier,
     clock: () => DateTime.fromISO('2026-12-18T09:00:00Z', { zone: 'utc' }),
   });
-  return { service, writes };
+  return { service, writes, sent };
 }
 
 describe('routing service (#31)', () => {
@@ -111,5 +127,39 @@ describe('routing service (#31)', () => {
 
   it('returns 404 for an unknown case', async () => {
     await expect(fakes().service.routeCase('nope')).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('notifies the agent after storing a Sev-2 assignment, and records it (#32)', async () => {
+    const { service, writes, sent } = fakes();
+    const { decisionId } = await service.routeCase('SEV2');
+    expect(writes.map((w) => w.kind)).toEqual([
+      'config',
+      'candidates',
+      'decision',
+      'notifications',
+    ]);
+    expect(sent).toEqual([
+      {
+        channel: 'AGENT_WEBHOOK',
+        agentId: liam.agent_id,
+        urgent: false,
+        payload: expect.objectContaining({ caseId: 'SEV2', agentName: "Liam O'Connor" }) as unknown,
+      },
+    ]);
+    const row = writes.at(-1)?.rows[0] as NotificationRow;
+    expect([row.decision_id, row.status, row.sent_at]).toEqual([
+      decisionId,
+      'MOCKED',
+      '2026-12-18 09:00:00.000',
+    ]);
+    const decision = writes.find((w) => w.kind === 'decision')?.rows[0] as DecisionRow;
+    expect(decision.notified).toBe(true);
+  });
+
+  it('sends nothing for a Sev-3 assignment', async () => {
+    const { service, writes, sent } = fakes();
+    await service.routeCase('S1');
+    expect(sent).toEqual([]);
+    expect(writes.some((w) => w.kind === 'notifications')).toBe(false);
   });
 });
