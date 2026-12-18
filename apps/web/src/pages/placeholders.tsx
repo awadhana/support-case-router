@@ -23,13 +23,6 @@ function Placeholder({ title, lead, hint }: { title: string; lead: string; hint:
   );
 }
 
-export const AgentsPage = () => (
-  <Placeholder
-    title="Agents"
-    lead="Everyone who can take cases, with level, region and skills."
-    hint="The agent directory comes with task #39."
-  />
-);
 export const AvailabilityPage = () => (
   <Placeholder
     title="Availability"
