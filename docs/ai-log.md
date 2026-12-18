@@ -74,6 +74,18 @@ One row per issue. "Kept" means I used the result as it was after reading it and
 - **The README.** It read well and was wrong in four places. Following it word for word from a fresh clone showed that it quoted the wrong health answer, did not list Git, guessed "about two minutes" for the first start, and gave no exact command for running the end-to-end tests with an installed browser.
 - **Hours.** Early on Claude booked its own working time as my Actual hours. I corrected it and wrote the rule into `CLAUDE.md`: Actual is my real time including review.
 
+## Independent review before submitting
+
+When everything above the line was done, the repo, the board and the running app got one more review from outside the build session, so it could not rely on what the builder remembered. It found things the build session had reported as finished:
+
+- **The README said all three services report healthy.** Only two had a healthcheck. The web container now has one.
+- **With the API stopped, a screen showed a spinner for about half a minute** before its error state. The proxy waited 14 seconds to connect and the client asked twice. It now gives up after 2 seconds and the error shows at once.
+- **The agents table cut off its last columns** at a common laptop width. Long values now wrap inside their column.
+- **The board did not match the retro.** Tasks the retro called cut were still in Backlog, epics were open, acceptance criteria on closed issues were not ticked, and the stakeholder tickets had no reply.
+- **The repo had no description.**
+
+Every point was fixed and checked on the running stack. The lesson is the same as with the README: a builder's "done" is a claim, and a reader who starts from nothing finds what the builder no longer sees.
+
 ## How I checked AI code
 
 - **Plan first.** No file changed before I had read a plan and said yes. Most of the problems above were caught at that point, which is the cheapest place to catch them.
