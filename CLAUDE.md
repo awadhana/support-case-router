@@ -10,6 +10,7 @@ Rules for AI assistants working in this repository. Central Support System v1: r
   - Only commit files that belong to the current issue.
   - Never use `git add .` or `git add -A`.
   - Never commit `.env` files, `node_modules`, build output, logs, `.claude/settings.local.json`, or anything that looks like a secret or token.
+- Board time: Actual (h) is my real time on the issue, from start to Done, including my review. Not the AI's working time.
 - No code without an issue.
 - If the decision log (`docs/decision-log.md`) is silent, stop and ask.
 - Never change a test to make it pass without asking.
