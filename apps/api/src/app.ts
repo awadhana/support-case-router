@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { DateTime } from 'luxon';
 import { registerAccountRoutes } from './accounts/routes.js';
 import { registerAgentRoutes } from './agents/routes.js';
+import { registerAnalyticsRoutes } from './analytics/routes.js';
 import { registerCaseRoutes } from './cases/routes.js';
 import type { ClickHouseProbe } from './clickhouse.js';
 import { registerExplanationRoutes } from './explanation/routes.js';
@@ -11,6 +12,7 @@ import { KeyedLock } from './http/lock.js';
 import { mockNotifier, type Notifier } from './notifications/notifier.js';
 import { accountRepo } from './repos/accounts.js';
 import { agentRepo } from './repos/agents.js';
+import { analyticsRepo } from './repos/analytics.js';
 import { caseRepo } from './repos/cases.js';
 import { explanationRepo } from './repos/explanations.js';
 import { routingStore } from './repos/routing.js';
@@ -99,6 +101,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       clock,
       allowFutureCases: deps.allowFutureCases ?? false,
     });
+    registerAnalyticsRoutes(app, { analytics: analyticsRepo(deps.db) });
   }
 
   return app;

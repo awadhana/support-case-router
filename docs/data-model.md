@@ -305,7 +305,7 @@ It runs with `join_use_nulls = 1`, so an escalation has `NULL` for its winner's 
 **Two ordering keys for routing history.** A ClickHouse table has one sort order, so each fact table is sorted for the query it serves most:
 
 - `routing_decisions` is ordered by `(case_id, decided_at)`: "what happened to this case" and "who owns it now" read one contiguous range.
-- `routing_candidates` is ordered by `(agent_id, decided_at)`: the tie-break (DL-07) and the manager's load view ask "what did this agent win recently", which reads one range per agent.
+- `routing_candidates` is ordered by `(agent_id, decided_at)`: the tie-break (DL-07) asks "what did this agent win recently", which reads one range per agent.
 
 ## Queries
 
@@ -345,31 +345,38 @@ GROUP BY agent_id
 
 ### Q1: load per agent (manager view)
 
+`GET /api/analytics/load?from=&to=` (DL-34, DL-35). `from` is included and `to` is not.
+
 ```sql
-SELECT
-    a.agent_id,
-    a.name,
-    a.level,
-    a.region,
-    l.assigned,
-    l.sev12_assigned
+SELECT a.agent_id AS agent_id, a.name AS name, a.level AS level, a.region AS region,
+       l.assigned AS assigned, l.sev12_assigned AS sev12_assigned
 FROM agents AS a FINAL
 LEFT JOIN
 (
-    SELECT
-        winner_agent_id      AS agent_id,
-        count()              AS assigned,
-        countIf(severity <= 2) AS sev12_assigned
+    SELECT assumeNotNull(winner_agent_id) AS agent_id,
+           count() AS assigned,
+           countIf(severity <= 2) AS sev12_assigned
     FROM routing_decisions
     WHERE outcome = 'ASSIGNED'
       AND decided_at >= {from:DateTime64(3, 'UTC')}
       AND decided_at <  {to:DateTime64(3, 'UTC')}
-    GROUP BY winner_agent_id
+    GROUP BY agent_id
 ) AS l ON l.agent_id = a.agent_id
-ORDER BY l.assigned DESC, a.name ASC
+WHERE a.is_deleted = 0
+ORDER BY assigned DESC, name ASC, a.email ASC, a.agent_id ASC
 ```
 
-Agents with no assignments show 0 (the join default), so idle agents are visible too.
+It runs with `join_use_nulls = 0`, so an agent with no assignment shows 0 (the join default) and idle agents are visible too. Deleted agents are left out (DL-23). The same request also returns totals for the range, so an assignment to an agent who was deleted later and the number of escalations are still visible:
+
+```sql
+SELECT count() AS decisions,
+       countIf(outcome = 'ASSIGNED') AS assigned,
+       countIf(outcome = 'ASSIGNED' AND severity <= 2) AS sev12_assigned,
+       countIf(outcome = 'ESCALATED') AS escalated
+FROM routing_decisions
+WHERE decided_at >= {from:DateTime64(3, 'UTC')}
+  AND decided_at <  {to:DateTime64(3, 'UTC')}
+```
 
 ### Q2: why agents were excluded
 
@@ -398,4 +405,5 @@ This tells a manager whether cases are blocked by shifts, time off, severity per
 - **An unrouted case waits for the next start.** There is no retry action in the UI (DL-33). A case that cannot be routed at startup is logged and stays `NOT_ROUTED` (DL-37).
 - **Creating a case is not safe to retry.** If a write after the case row fails, `POST /api/cases` answers 500 although the case is stored, and a second try creates a second case (#63).
 - **A data flag cannot be confirmed as it is.** Saving a flagged value unchanged keeps its flag (DL-31), so a manager must change the value and change it back (#62).
+- **Analytics ranges are pruned by month.** Q1 and Q2 filter on `decided_at`, which is not the first sort column of either fact table, so a range is pruned mainly by the month partition. At this size each query reads the whole month.
 - **No case lifecycle.** Cases are routed once at creation (DL-10). There is no status (open, solved), reassignment workflow or SLA tracking in v1, and load counts assignments made, not open cases held.
