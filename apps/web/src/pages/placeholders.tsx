@@ -23,13 +23,6 @@ function Placeholder({ title, lead, hint }: { title: string; lead: string; hint:
   );
 }
 
-export const AvailabilityPage = () => (
-  <Placeholder
-    title="Availability"
-    lead="Who is working right now, and who is next."
-    hint="The availability screen comes with task #40."
-  />
-);
 export const ManagerPage = () => (
   <Placeholder
     title="Manager view"

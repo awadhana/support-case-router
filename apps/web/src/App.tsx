@@ -4,11 +4,12 @@ import { Layout } from './components/Layout.js';
 import { ToastProvider } from './components/Toast.js';
 import { ApiError } from './lib/api.js';
 import { AgentsPage } from './pages/AgentsPage.js';
+import { AvailabilityPage } from './pages/AvailabilityPage.js';
 import { CaseDetailPage } from './pages/CaseDetailPage.js';
 import { CasesPage } from './pages/CasesPage.js';
 import { ComponentsPage } from './pages/ComponentsPage.js';
 import { NewCasePage } from './pages/NewCasePage.js';
-import { AvailabilityPage, ManagerPage, NotFoundPage } from './pages/placeholders.js';
+import { ManagerPage, NotFoundPage } from './pages/placeholders.js';
 
 const queryClient = new QueryClient({
   defaultOptions: {
