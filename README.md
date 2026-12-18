@@ -1,7 +1,5 @@
 # Central Support System
 
-[![CI](https://github.com/awadhana/support-case-router/actions/workflows/ci.yml/badge.svg)](https://github.com/awadhana/support-case-router/actions/workflows/ci.yml)
-
 Version 1 of a support tool that routes every new case to the right agent and records why. A case comes in, the routing engine picks an owner (or escalates), and the decision is stored with every agent it considered, so anyone can read why the case went where it did.
 
 - **Stack:** TypeScript, Node.js 24 (Fastify), React (Vite), ClickHouse, Docker Compose.
@@ -58,15 +56,13 @@ The tests need [Node.js 24](https://nodejs.org/) and, except for the unit tests,
 
 ```sh
 npm ci
-npm test                  # unit tests, no Docker needed
+npm run check             # build, typecheck, lint, format check and unit tests, no Docker needed
 npm run test:integration  # API and ClickHouse tests, need the stack running
-npm run typecheck
-npm run lint
 ```
 
-The integration tests use their own databases in the running ClickHouse and remove them again, so they do not touch the app's data.
+`npm run check` is the one command to run before a push. It stops at the first step that fails. There is no CI on GitHub: Actions is not available on this account, so the same checks run locally.
 
-GitHub Actions runs the build, typecheck, lint, format check and unit tests on every push, and the integration tests against a ClickHouse service container ([workflow](.github/workflows/ci.yml)).
+The integration tests use their own databases in the running ClickHouse and remove them again, so they do not touch the app's data.
 
 ### End-to-end tests
 
