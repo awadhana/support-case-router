@@ -23,7 +23,14 @@ export interface ExclusionsDto {
   reasons: { reason: string; exclusions: number; cases: number; agents: number }[];
 }
 
-/** #35, #36: manager analytics over the routing records, for a time range (DL-34). */
+export interface EscalationsDto {
+  from: string;
+  to: string;
+  /** One entry per criticality and UTC hour that had a case. `rate` is escalated / cases. */
+  cells: { criticality: number; hour: number; cases: number; escalated: number; rate: number }[];
+}
+
+/** #35, #36, #37: manager analytics over the routing records, for a time range (DL-34). */
 export function registerAnalyticsRoutes(app: FastifyInstance, deps: { analytics: AnalyticsRepo }) {
   const { analytics } = deps;
 
@@ -55,5 +62,11 @@ export function registerAnalyticsRoutes(app: FastifyInstance, deps: { analytics:
   app.get('/api/analytics/exclusions', async (request): Promise<ExclusionsDto> => {
     const range = toRange(validate(rangeQuery, request.query));
     return { ...range.iso, reasons: await analytics.exclusionReasons(range.from, range.to) };
+  });
+
+  app.get('/api/analytics/escalations', async (request): Promise<EscalationsDto> => {
+    const range = toRange(validate(rangeQuery, request.query));
+    const cells = await analytics.escalationsByHour(range.from, range.to);
+    return { ...range.iso, cells: cells.map((c) => ({ ...c, rate: c.escalated / c.cases })) };
   });
 }

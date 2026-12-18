@@ -405,6 +405,31 @@ ORDER BY exclusions DESC, reason ASC
 
 This tells a manager how often shifts, time off, severity permissions or the EMEA cut-off kept an agent of the right level out of a case. Rows with `WRONG_LEVEL` are left out, because every decision has them. An agent with two codes counts under both, and an exclusion does not mean the case went unassigned. The `IN` filter leaves out candidates whose decision was never stored.
 
+### Q3: escalation rate by criticality and hour
+
+`GET /api/analytics/escalations?from=&to=` (DL-34, DL-47).
+
+```sql
+SELECT criticality, toHour(decided_at) AS hour,
+       count() AS cases,
+       countIf(outcome = 'ESCALATED') AS escalated
+FROM
+(
+    SELECT case_id,
+           max(d.decided_at) AS decided_at,
+           argMax(d.criticality, (d.decided_at, d.recorded_at)) AS criticality,
+           argMax(d.outcome, (d.decided_at, d.recorded_at)) AS outcome
+    FROM routing_decisions AS d
+    GROUP BY case_id
+)
+WHERE decided_at >= {from:DateTime64(3, 'UTC')}
+  AND decided_at <  {to:DateTime64(3, 'UTC')}
+GROUP BY criticality, hour
+ORDER BY criticality ASC, hour ASC
+```
+
+This shows a manager at which hours of the day, and for which accounts, nobody could take a case: a gap in shift cover. A case counts once, by its latest decision, so a case that was assigned and later escalated counts as escalated. The hour is the UTC hour the case was received (`decided_at` is business time, DL-12). The API adds `rate = escalated / cases`, and hours with no case are not returned.
+
 ## Limitations
 
 - **One API instance.** Edits are checked against `expectedVersion` and written as current version + 1 under a per-record lock in the API process (DL-21, DL-22). ClickHouse has no compare-and-set, so a second API instance would need a shared lock before concurrent edits are safe again.

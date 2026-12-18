@@ -23,6 +23,13 @@ export interface ExclusionRow {
   agents: number;
 }
 
+export interface EscalationRow {
+  criticality: number;
+  hour: number;
+  cases: number;
+  escalated: number;
+}
+
 export interface AnalyticsRepo {
   /** Q1 (DL-35): every live agent with assignments in [from, to), busiest first. */
   loadPerAgent(from: string, to: string): Promise<LoadRow[]>;
@@ -30,6 +37,8 @@ export interface AnalyticsRepo {
   loadTotals(from: string, to: string): Promise<LoadTotals>;
   /** Q2 (DL-36): own-level exclusions of stored decisions in [from, to), by reason code. */
   exclusionReasons(from: string, to: string): Promise<ExclusionRow[]>;
+  /** Q3 (DL-47): cases and escalations by criticality and UTC hour, latest decision per case. */
+  escalationsByHour(from: string, to: string): Promise<EscalationRow[]>;
 }
 
 /** DL-34: `from` is included and `to` is not. Written once, used by every analytics query. */
@@ -111,6 +120,30 @@ export function analyticsRepo(client: ClickHouseClient): AnalyticsRepo {
         to,
       );
       return found.map((r) => toCounts(r, ['exclusions', 'cases', 'agents']) as ExclusionRow);
+    },
+    async escalationsByHour(from, to) {
+      const found = await rows<Record<keyof EscalationRow, string | number>>(
+        `SELECT criticality, toHour(decided_at) AS hour,
+                count() AS cases,
+                countIf(outcome = 'ESCALATED') AS escalated
+         FROM
+         (
+             SELECT case_id,
+                    max(d.decided_at) AS decided_at,
+                    argMax(d.criticality, (d.decided_at, d.recorded_at)) AS criticality,
+                    argMax(d.outcome, (d.decided_at, d.recorded_at)) AS outcome
+             FROM routing_decisions AS d
+             GROUP BY case_id
+         )
+         WHERE ${IN_RANGE}
+         GROUP BY criticality, hour
+         ORDER BY criticality ASC, hour ASC`,
+        from,
+        to,
+      );
+      return found.map((r): EscalationRow =>
+        toCounts(r, ['criticality', 'hour', 'cases', 'escalated']),
+      );
     },
   };
 }

@@ -17,7 +17,7 @@ import { seedOnce } from '../seed/run.js';
 import { readSeed } from '../seed/seed.js';
 import { testApp } from '../test/api.js';
 import { createTestDatabase, migrateTestDatabase, type TestDatabase } from '../test/clickhouse.js';
-import type { ExclusionsDto, LoadDto } from './routes.js';
+import type { EscalationsDto, ExclusionsDto, LoadDto } from './routes.js';
 
 let db: TestDatabase;
 let app: FastifyInstance;
@@ -167,6 +167,62 @@ describe('GET /api/analytics/exclusions (#36)', () => {
     await expect(routing(crashing).routeCase('ORPHAN')).rejects.toThrow('crash before');
     const april = await reasons({ from: '2027-04-01T00:00:00Z', to: '2027-05-01T00:00:00Z' });
     expect(april.reasons).toEqual([]);
+  });
+});
+
+const escalations = async (query: Record<string, string>) =>
+  (await get('escalations', query)).json<EscalationsDto>();
+
+describe('GET /api/analytics/escalations (#37)', () => {
+  it('returns the scenario week by criticality and UTC hour, with the two escalations', async () => {
+    const body = await escalations(WEEK);
+    expect(body.cells.map((c) => [c.criticality, c.hour, c.cases, c.escalated, c.rate])).toEqual([
+      [0, 15, 1, 0, 0],
+      [1, 2, 1, 1, 1], // S4
+      [2, 14, 2, 0, 0],
+      [3, 13, 1, 0, 0],
+      [3, 14, 1, 0, 0],
+      [4, 6, 1, 0, 0],
+      [4, 8, 1, 0, 0],
+      [4, 13, 1, 0, 0],
+      [4, 15, 3, 0, 0],
+      [4, 21, 1, 1, 1], // S3
+      [5, 2, 1, 0, 0],
+      [5, 15, 1, 0, 0],
+    ]);
+  });
+
+  it('counts a case once, by its latest decision', async () => {
+    const account = (await accountRepo(db.client).list())[0];
+    await caseRepo(db.client).insert({
+      case_id: 'REROUTED',
+      account_id: account?.account_id ?? '',
+      title: 'assigned, then escalated',
+      severity: 3,
+      required_skills: [],
+      received_at: '2027-05-03 14:30:00.000',
+      created_at: '2027-05-03 14:30:00.000',
+    });
+    await routing().routeCase('REROUTED');
+    const may = { from: '2027-05-01T00:00:00Z', to: '2027-06-01T00:00:00Z' };
+    expect((await escalations(may)).cells).toMatchObject([{ hour: 14, cases: 1, escalated: 0 }]);
+    // A later decision for the same case, escalated this time.
+    await db.client.command({
+      query: `INSERT INTO routing_decisions
+              SELECT generateUUIDv4(), case_id, decided_at, recorded_at + INTERVAL 1 SECOND,
+                     'REROUTE', account_id, criticality, severity, target_level,
+                     'ESCALATED', 'NONE', NULL, 'escalated later', false, rules_hash
+              FROM routing_decisions WHERE case_id = {id:String}`,
+      query_params: { id: 'REROUTED' },
+    });
+    expect((await escalations(may)).cells).toMatchObject([
+      { hour: 14, cases: 1, escalated: 1, rate: 1 },
+    ]);
+  });
+
+  it('returns no cells for a range with no decision, and 400 for a bad range', async () => {
+    expect((await escalations({ from: '2027-03-14T00:00:00Z', to: C05 })).cells).toEqual([]);
+    expect((await get('escalations', { from: WEEK.to, to: WEEK.from })).statusCode).toBe(400);
   });
 });
 
