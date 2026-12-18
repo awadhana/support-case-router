@@ -1,13 +1,13 @@
 # Backlog
 
-Central Support System v1. Issue numbers below are the GitHub issue numbers. Epics are #1-#9, tasks are #10-#60.
+Central Support System v1. Issue numbers below are the GitHub issue numbers. Epics are #1-#9, tasks are #10-#63.
 
 - **Priority:** P0 = must have for v1, P1 = should have, P2 = nice to have.
 - **MVP line:** P0 and P1 are Above line. P2 is Below line and is cut unless time remains.
 - **Size:** XS, S, M (relative effort). **Estimate:** hours.
 - **Estimates assume AI-assisted work** (Claude Code drafts, I review and test), against the brief's 6-8 h timebox.
-- **Totals:** 10.3 h in total, 8.15 h Above line and 2.15 h Below line.
-- **Below the line:** #13 CI, #34 health and errors (folded into #28), #37 Q3, #44 accessibility audit (basics stay in each screen's criteria), #53 demo script, #54 Playwright, #55 re-route, #56 auth, #57 OpenAPI. Nothing the brief explicitly requires is below the line.
+- **Totals:** 10.5 h in total, 8.15 h Above line and 2.35 h Below line. #14 (0.1 h) was cut and is not counted.
+- **Below the line:** #13 CI, #34 health and errors (folded into #28), #37 Q3, #44 accessibility audit (basics stay in each screen's criteria), #53 demo script, #54 Playwright, #55 re-route, #56 auth, #57 OpenAPI, #62 confirm action for data flags, #63 safe retry on case creation. Nothing the brief explicitly requires is below the line.
 
 ## Epics
 
@@ -24,7 +24,7 @@ Raw export kept verbatim, importer that fixes D1-D10, seed accounts and cases. T
 Pure `packages/routing` module implementing the brief's rules and DL-01 to DL-13, fully tested. Tasks #21-#27 and #55.
 
 ### #5 E4 API & routing service
-Fastify API for agents, skills, availability, accounts and cases, plus persistence and notifications. Tasks #28-#34 and #56-#60.
+Fastify API for agents, skills, availability, accounts and cases, plus persistence and notifications. Tasks #28-#34 and #56-#63.
 
 ### #6 E5 Manager analytics
 Analytical queries over routing records that power the manager view. Tasks #35-#37.
@@ -80,7 +80,9 @@ GitHub Actions runs typecheck, lint and tests on every push and pull request.
 - [ ] Runs on Node 24
 
 ### #14 Clarifying questions to recruiter
-Parent: #1 | P1 | XS | 0.1 h | Above line
+Parent: #1 | P1 | XS | 0.1 h | Cut
+
+Cut on 2026-12-18: there is no time left for answers before the deadline. The assumptions are in `docs/decision-log.md`.
 
 Send the questions the brief leaves open, and record the answers in the decision log.
 
@@ -342,7 +344,7 @@ Create a case and see where it went.
 
 - [ ] Form to create a case with account, severity, skills and received time
 - [ ] List shows each case's outcome and owner, with escalations clearly marked
-- [ ] A case with no decision shows as not routed and has a Retry routing action that routes it and shows the result (DL-33). The API call that routes an existing case is added with this task
+- [ ] A case with no decision shows as not routed, with a note that it is routed at the next API start (DL-33)
 - [ ] Each case links to its routing explanation
 - [ ] Loading, empty and error states; keyboard access with visible focus, labelled fields and announced form errors
 
@@ -521,3 +523,28 @@ A crash between storing a decision and storing its notification must not lose th
 - [ ] On startup, every decision marked `notified` that has no stored notification is sent and stored
 - [ ] The notification is rebuilt from the stored decision and keeps the same id, which is in its payload, so a receiver can recognise the repeat
 - [ ] A second start re-sends nothing
+
+### #61 Startup never stops because of one case
+Parent: #5 | P1 | XS | 0.1 h | Above line
+
+One case that cannot be routed must never stop the API from starting (DL-37).
+
+- [ ] On startup, a case whose routing fails is logged with its id and the reason, and the next case is still routed
+- [ ] The API starts and the case stays `NOT_ROUTED`; the next start tries it again
+- [ ] Covered by a test with a case whose account was deleted
+
+### #62 Confirm action for data flags
+Parent: #5 | P2 | XS | 0.1 h | Below line
+
+A manager cannot confirm a flagged value as it is: saving the field unchanged keeps its flag (DL-31). Listed under Limitations in `docs/data-model.md`.
+
+- [ ] An action confirms one data flag on an agent without changing the field
+- [ ] The rule is added to the decision log
+
+### #63 Safe retry on case creation
+Parent: #5 | P2 | XS | 0.1 h | Below line
+
+If a write after the case row fails, `POST /api/cases` answers 500 although the case is stored, and a second try creates a second case. Listed under Limitations in `docs/data-model.md`.
+
+- [ ] Once the case row is stored the API answers 201 with the case and its state (`NOT_ROUTED` if routing failed)
+- [ ] The client does not send the case again

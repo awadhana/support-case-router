@@ -8,7 +8,7 @@ ClickHouse is the only database (see `CLAUDE.md`). It is built for analytics, no
 | Append-only (facts) | `cases`, `routing_decisions`, `routing_candidates`, `notifications` | `MergeTree`, `PARTITION BY toYYYYMM(...)`, insert deduplication on | Insert only. Never `ALTER UPDATE` / `ALTER DELETE`. A re-route appends a new decision (DL-10). | Aggregate over history, for example `argMax` for the latest decision. |
 | Lookup (write-once) | `routing_configs`, `data_imports` | `ReplacingMergeTree` | A config is written once, keyed by its hash. Writing the same config again is harmless. | `SELECT ... FINAL` by `rules_hash`. |
 
-All instants are `DateTime64(3, 'UTC')`. Local times are derived with Luxon and the agent's IANA zone, never stored as the source of truth (DL-03, DL-04). `version` is a `UInt64` set by the API on every write (milliseconds since epoch of the write), so a later write always wins. Closed sets of values use `Enum8`, yes/no columns use `Bool`, except `is_deleted`, which ClickHouse requires to be `UInt8`.
+All instants are `DateTime64(3, 'UTC')`. Local times are derived with Luxon and the agent's IANA zone, never stored as the source of truth (DL-03, DL-04). `version` is a `UInt64` set by the API on every write to the current version + 1 (DL-21), so a later write always wins. Closed sets of values use `Enum8`, yes/no columns use `Bool`, except `is_deleted`, which ClickHouse requires to be `UInt8`.
 
 ## Versioned tables
 
@@ -271,7 +271,7 @@ ClickHouse has no transaction across tables, so the routing service writes in a 
 
 Each fact insert is sent with `insert_deduplication_token` set to the case or decision id, and the fact tables keep a deduplication window (`non_replicated_deduplication_window`). A retried insert is dropped instead of creating a duplicate decision.
 
-The decision row is written after its candidates, so it marks a complete routing record. If a step before it fails, the API returns an error and the case is left without a decision. The API routes those cases at its next start, which finds them with the query below. The case list reads the latest decision per case with a left join and shows a case that has none as `NOT_ROUTED`, and the case queue will add a retry action for it (#41, DL-33), so a case is never silently unassigned (brief rule 6).
+The decision row is written after its candidates, so it marks a complete routing record. If a step before it fails, the API returns an error and the case is left without a decision. The API routes those cases at its next start, which finds them with the query below. The case list reads the latest decision per case with a left join and shows a case that has none as `NOT_ROUTED` (DL-33), so a case is never silently unassigned (brief rule 6).
 
 ```sql
 SELECT c.case_id, c.received_at
@@ -394,4 +394,8 @@ This tells a manager whether cases are blocked by shifts, time off, severity per
 - **One API instance.** Edits are checked against `expectedVersion` and written as current version + 1 under a per-record lock in the API process (DL-21, DL-22). ClickHouse has no compare-and-set, so a second API instance would need a shared lock before concurrent edits are safe again.
 - **FINAL at scale.** `FINAL` gets slower as versioned tables grow. At thousands of agents the fix is a scheduled `OPTIMIZE ... FINAL`, or reading current state from a materialised "latest" table.
 - **Notifications are retried only at startup.** A notification that could not be stored is sent again at the next API start, not sooner (DL-32). The request that hit the failure gets a 500 although its case is stored and routed. A real webhook would need a background retry with a back-off, and its receiver must ignore a repeated `notificationId`, which every payload carries.
+- **A retried first decision can disagree with its candidates.** If the decision write fails, the next start runs the engine again under the same decision id, and ClickHouse drops the new candidates as duplicates. If an agent, time off or the load changed in between, the decision row can name another winner than the stored candidates. A fix gives every attempt its own id and ignores candidates that have no decision.
+- **An unrouted case waits for the next start.** There is no retry action in the UI (DL-33). A case that cannot be routed at startup is logged and stays `NOT_ROUTED` (DL-37).
+- **Creating a case is not safe to retry.** If a write after the case row fails, `POST /api/cases` answers 500 although the case is stored, and a second try creates a second case (#63).
+- **A data flag cannot be confirmed as it is.** Saving a flagged value unchanged keeps its flag (DL-31), so a manager must change the value and change it back (#62).
 - **No case lifecycle.** Cases are routed once at creation (DL-10). There is no status (open, solved), reassignment workflow or SLA tracking in v1, and load counts assignments made, not open cases held.
