@@ -5,11 +5,12 @@ import { DateTime } from 'luxon';
 import { HttpError, notFound, validate, versionConflict } from '../http/errors.js';
 import type { KeyedLock } from '../http/lock.js';
 import { toClickHouse } from '../http/time.js';
+import { TIME_OFF_DATES_SWAPPED } from '../agents/flags.js';
 import { expectedVersionQuery, idParams } from '../agents/schema.js';
 import type { AgentRepo } from '../repos/agents.js';
 import type { TimeOffRepo } from '../repos/time-off.js';
 import { toEngineAgent } from '../routing/inputs.js';
-import { availabilityQuery, timeOffInput, toDto, toUtcRange } from './schema.js';
+import { availabilityQuery, datesWereSwapped, timeOffInput, toDto, toUtcRange } from './schema.js';
 
 export interface TimeOffRouteDeps {
   agents: AgentRepo;
@@ -21,6 +22,24 @@ export interface TimeOffRouteDeps {
 /** #29: time off per agent, and working blocks plus time off across agents for a range. */
 export function registerTimeOffRoutes(app: FastifyInstance, deps: TimeOffRouteDeps): void {
   const { agents, timeOff, lock, clock } = deps;
+
+  /**
+   * DL-31: time off has no edit, so deleting the entry the importer swapped is how a manager
+   * resolves `TIME_OFF_DATES_SWAPPED`. The agent keeps the flag while another swapped entry is
+   * left. The caller holds the agent's lock.
+   */
+  async function clearSwappedFlag(agentId: string, deletedId: string, at: string): Promise<void> {
+    const agent = await agents.get(agentId);
+    if (agent === undefined || !agent.data_flags.includes(TIME_OFF_DATES_SWAPPED)) return;
+    const others = (await timeOff.listForAgent(agentId)).filter((t) => t.time_off_id !== deletedId);
+    if (others.some(datesWereSwapped)) return;
+    await agents.insert({
+      ...agent,
+      data_flags: agent.data_flags.filter((flag) => flag !== TIME_OFF_DATES_SWAPPED),
+      updated_at: at,
+      version: agent.version + 1,
+    });
+  }
 
   app.get('/api/agents/:id/time-off', async (request) => {
     const { id } = validate(idParams, request.params);
@@ -62,12 +81,20 @@ export function registerTimeOffRoutes(app: FastifyInstance, deps: TimeOffRouteDe
       const current = await timeOff.get(id);
       if (current === undefined) throw notFound('Time off');
       if (current.version !== expectedVersion) throw versionConflict(current.version);
-      await timeOff.insert({
-        ...current,
-        updated_at: toClickHouse(clock()),
-        version: current.version + 1,
-        is_deleted: 1,
-      });
+      const at = toClickHouse(clock());
+      const remove = () =>
+        timeOff.insert({ ...current, updated_at: at, version: current.version + 1, is_deleted: 1 });
+      if (datesWereSwapped(current)) {
+        // The check, the flag and the delete share the agent's lock. Otherwise two deletes of
+        // swapped entries could each still see the other entry, and both would keep the flag.
+        await lock.run(`agent:${current.agent_id}`, async () => {
+          // The flag goes first: if the delete then fails, the same delete can be sent again.
+          await clearSwappedFlag(current.agent_id, id, at);
+          await remove();
+        });
+      } else {
+        await remove();
+      }
       return reply.code(204).send();
     });
   });

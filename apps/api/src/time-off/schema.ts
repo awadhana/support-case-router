@@ -41,6 +41,18 @@ export function toUtcRange(
   return { start: start.toUTC(), end: end.toUTC() };
 }
 
+/**
+ * True for a row the importer stored with its start and end swapped (D2): the raw values it
+ * kept are in reverse order. Compared as instants in the row's zone, so offsets do not matter.
+ */
+export function datesWereSwapped(
+  row: Pick<TimeOffRow, 'source_start' | 'source_end' | 'source_zone'>,
+): boolean {
+  const start = DateTime.fromISO(row.source_start, { zone: row.source_zone });
+  const end = DateTime.fromISO(row.source_end, { zone: row.source_zone });
+  return start.isValid && end.isValid && end < start;
+}
+
 export interface TimeOffDto {
   id: string;
   agentId: string;

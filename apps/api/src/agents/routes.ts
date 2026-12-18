@@ -5,6 +5,7 @@ import { HttpError, notFound, validate, versionConflict } from '../http/errors.j
 import type { KeyedLock } from '../http/lock.js';
 import { toClickHouse, toIso } from '../http/time.js';
 import type { AgentRepo } from '../repos/agents.js';
+import { flagsAfterEdit } from './flags.js';
 import {
   agentFilter,
   agentInput,
@@ -67,12 +68,14 @@ export function registerAgentRoutes(app: FastifyInstance, deps: AgentRouteDeps):
         if ((await agents.idsWithEmail(input.email)).some((other) => other !== id)) {
           throw duplicateEmail(input.email);
         }
-        const row = toRow(input, {
+        const edited = toRow(input, {
           agentId: id,
           dataFlags: current.data_flags,
           version: current.version + 1,
           updatedAt: toClickHouse(clock()),
         });
+        // DL-31: a flag goes once the field it is about has been changed.
+        const row = { ...edited, data_flags: flagsAfterEdit(current, edited) };
         await agents.insert(row);
         return dto(row);
       }),
