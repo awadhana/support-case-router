@@ -13,7 +13,7 @@ export function notificationsFor(kase: CaseInput, winnerAgentId: string | null):
 const match = (c: Candidate): string =>
   c.skill.noSkillMatch
     ? 'no matching skill'
-    : `a ${String(Math.round(c.skill.score * 100))}% skill match`;
+    : `a skill match of ${String(Math.round(c.skill.score * 100))}%`;
 
 /** One or two plain sentences for the explanation screen. */
 export function summarize(
