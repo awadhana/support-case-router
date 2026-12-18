@@ -1,5 +1,7 @@
 # Central Support System
 
+[![CI](https://github.com/awadhana/support-case-router/actions/workflows/ci.yml/badge.svg)](https://github.com/awadhana/support-case-router/actions/workflows/ci.yml)
+
 Version 1 of a support tool that routes every new case to the right agent and records why. A case comes in, the routing engine picks an owner (or escalates), and the decision is stored with every agent it considered, so anyone can read why the case went where it did.
 
 - **Stack:** TypeScript, Node.js 24 (Fastify), React (Vite), ClickHouse, Docker Compose.
@@ -63,6 +65,8 @@ npm run lint
 ```
 
 The integration tests use their own databases in the running ClickHouse and remove them again, so they do not touch the app's data.
+
+GitHub Actions runs the build, typecheck, lint, format check and unit tests on every push, and the integration tests against a ClickHouse service container ([workflow](.github/workflows/ci.yml)).
 
 ### End-to-end tests
 

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    name: Build, typecheck, lint and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The API and the web app read the routing engine's types from its build output.
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+
+  integration:
+    name: Integration tests against ClickHouse
+    runs-on: ubuntu-latest
+    services:
+      clickhouse:
+        # Same image and local-only defaults as docker-compose.yml and .env.example.
+        image: clickhouse/clickhouse-server:25.8.3.66
+        env:
+          CLICKHOUSE_DB: support
+          CLICKHOUSE_USER: support_app
+          CLICKHOUSE_PASSWORD: local-dev-only
+          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+        ports:
+          - 8123:8123
+        options: >-
+          --health-cmd "wget -q -O /dev/null http://localhost:8123/ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:integration
