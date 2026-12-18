@@ -162,7 +162,7 @@ Filter agents by level, availability, time off and severity, recording a reason 
 
 - [ ] Criticality 0-3 targets L1 and 4-5 targets L2, and severity never changes the level (DL-01)
 - [ ] Criticality 0 routes like 1-3 and is recorded as 0, meaning "not specified" (DL-02)
-- [ ] Every excluded agent has at least one reason code
+- [ ] Every excluded agent has every reason code that applies: `WRONG_LEVEL`, `NOT_WORKING`, `ON_TIME_OFF`, `SEVERITY_NOT_ALLOWED`, `EMEA_L1_SEV2_AFTER_15` (DL-16)
 - [ ] An agent with no severities is never eligible (D6)
 
 ### #23 Skill scoring

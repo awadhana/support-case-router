@@ -20,6 +20,12 @@ Where the brief is silent, the decision is made here. Code follows this log; if 
 | DL-12 | Time | The engine gets `now` as input. `decided_at` = business time; `recorded_at` = wall clock. |
 | DL-13 | Config traceability | Each decision stores a hash of the routing config. |
 | DL-14 | EMEA cut-off boundary | "After 15:00" includes 15:00: an EMEA L1 is excluded from a Sev-2 case received at 15:00:00.000 local time or later that day. |
+| DL-15 | Working hours boundary | A weekly block is `[start, end)` in local time: 08:00-16:00 means working from 08:00:00 and off from 16:00:00. |
+| DL-16 | Exclusion reason codes | `WRONG_LEVEL`, `NOT_WORKING`, `ON_TIME_OFF`, `SEVERITY_NOT_ALLOWED`, `EMEA_L1_SEV2_AFTER_15`, always in that order. An excluded agent gets every code that applies, not only the first. An agent with no severities (D6) is excluded with `SEVERITY_NOT_ALLOWED`. `NO_SKILL_MATCH` is not an exclusion: it marks an eligible agent ranked last (DL-06). |
+| DL-17 | Who is in the record | Every agent appears once at stage `PRIMARY`. On fallback, the L3s are checked again and appear a second time at stage `L3_FALLBACK`. |
+| DL-18 | 7-day window | "Last 7 days" is `[now - 7 days, now)`. "Least recently assigned" uses the agent's latest assignment at any time; never assigned counts as least recent. |
+| DL-19 | Score and ties | Ranking compares the whole-number skill total (sum of proficiencies over the required skills, missing = 0), so a tie is exact and rounding cannot break one. The score shown is total / (5 x required skills), not rounded; only the UI rounds it to a whole percent. |
+| DL-20 | Engine boundaries | The engine returns what to notify (`AGENT_WEBHOOK` or `ESCALATION_CHANNEL`, urgent or not) and the routing service sends it. The config hash is worked out by the caller and copied into the record. |
 
 ## Data issues
 
@@ -30,7 +36,7 @@ Where the brief is silent, the decision is made here. Code follows this log; if 
 | D3 | Carla's skill `kafka` is not in the catalogue. | Map to `kafka-integration`. |
 | D4 | Arjun's `security-access:6` is outside the 1-5 scale. | Clamp to 5, flagged `PROFICIENCY_CLAMPED`. |
 | D5 | Sofia's time zone is `CET`, not an IANA city zone. | Use `Europe/Berlin` (same rules as CET), flagged `TIME_ZONE_UNCONFIRMED` until her manager confirms her city. |
-| D6 | Tunde has no severities. | Never eligible, flagged `NO_SEVERITIES`. |
+| D6 | Tunde has no severities. | Never eligible (excluded with `SEVERITY_NOT_ALLOWED`, DL-16), flagged `NO_SEVERITIES` on his profile. |
 | D7 | Date-only leave rows (Ada, Mei, Dev). | Per DL-04. |
 | D8 | Omar's dentist times are Europe/Berlin local time. | Store as UTC. |
 | D9 | Liam works 22:00-06:00 (overnight). | Per DL-03. |

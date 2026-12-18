@@ -194,8 +194,8 @@ SETTINGS non_replicated_deduplication_window = 1000;
 
 - `agent_name` is a snapshot, so the explanation still reads correctly after the agent is renamed or deleted.
 - `local_time` is the agent's local wall time at `decided_at`, for display, for example `Mon 2027-03-15 08:30 America/Denver`.
-- `exclusion_reasons` holds reason codes such as `NOT_WORKING`, `ON_TIME_OFF`, `SEVERITY_NOT_ALLOWED` and `EMEA_L1_SEV2_AFTER_15`. Empty when `eligible` is true. The full list is fixed in the eligibility task.
-- `score` is the mean proficiency over the case's required skills, missing skills counting 0 (DL-05). The UI shows it as `score / 5` in percent.
+- `exclusion_reasons` holds every code that applies, in this order: `WRONG_LEVEL`, `NOT_WORKING`, `ON_TIME_OFF`, `SEVERITY_NOT_ALLOWED`, `EMEA_L1_SEV2_AFTER_15` (DL-16). Empty when `eligible` is true.
+- `score` is the mean proficiency over the case's required skills divided by 5, missing skills counting 0, so 0-1 (DL-05). It is not rounded; the UI shows it as a whole percent. Ranking uses the whole-number total, the sum of `skill_breakdown`, so ties are exact (DL-19).
 - `skill_breakdown` maps each required skill to the agent's proficiency (0 when missing). An eligible candidate with `score = 0` is the `NO_SKILL_MATCH` case (DL-06), so it needs no extra column, the same approach as DL-02.
 - `assignments_7d` and `last_assigned_at` are the tie-break inputs the engine saw (DL-07). With them stored, "why was this agent ranked second" can be answered from the record alone, as brief rule 8 asks.
 - `rank` is set only for eligible agents. `won` is true on exactly one row per assigned decision.
