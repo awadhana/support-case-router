@@ -20,7 +20,8 @@ import { seedOnce } from './seed/run.js';
  * Runs once after ClickHouse is reachable and before the API accepts requests:
  * migrations, the one-time raw export import, seed accounts and cases, then the two repairs
  * after a crash: notifications that were never stored are sent again (#60, DL-32), and
- * every case that has no decision yet is routed, in received order (#31).
+ * every case that has no decision yet is routed, in received order (#31). A case that cannot
+ * be routed is logged and skipped (#61, DL-37).
  */
 export async function runStartupTasks(
   client: ClickHouseClient,

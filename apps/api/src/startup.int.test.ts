@@ -3,7 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readRawFiles } from './import/files.js';
 import { importRawExport } from './import/run.js';
 import { mockNotifier } from './notifications/notifier.js';
+import { accountRepo } from './repos/accounts.js';
 import { agentRepo } from './repos/agents.js';
+import { caseRepo } from './repos/cases.js';
 import { importRepo } from './repos/imports.js';
 import { routingStore, type RoutingStore } from './repos/routing.js';
 import { seedRepo } from './repos/seed.js';
@@ -75,5 +77,45 @@ describe('startup repairs after a crash (#31, #60)', () => {
     const logged: string[] = [];
     await runStartupTasks(db.client, (m) => logged.push(m));
     expect(repairLines(logged)).toEqual([]);
+  });
+
+  it('logs a case it cannot route, routes the next one and still starts (#61, DL-37)', async () => {
+    const accounts = accountRepo(db.client);
+    const cases = caseRepo(db.client);
+    const live = (await accounts.list())[0];
+    if (live === undefined) throw new Error('the seed has no account');
+    const gone = '00000000-0000-4000-8000-000000000061';
+    await accounts.insert({
+      ...live,
+      account_id: gone,
+      name: 'Gone Ltd',
+      version: 2,
+      is_deleted: 1,
+    });
+    const kase = {
+      title: 't',
+      severity: 3,
+      required_skills: [],
+      created_at: '2027-03-21 09:00:00.000',
+    };
+    await cases.insert({
+      ...kase,
+      case_id: 'X1',
+      account_id: gone,
+      received_at: '2027-03-21 09:00:00.000',
+    });
+    await cases.insert({
+      ...kase,
+      case_id: 'X2',
+      account_id: live.account_id,
+      received_at: '2027-03-21 10:00:00.000',
+    });
+
+    const logged: string[] = [];
+    await runStartupTasks(db.client, (m) => logged.push(m));
+
+    expect(logged).toContain('Could not route case X1: Case X1 has no live account');
+    expect(logged).toContain('Routed 1 case(s) that had no decision');
+    expect(await routingStore(db.client).unroutedCaseIds()).toEqual(['X1']);
   });
 });

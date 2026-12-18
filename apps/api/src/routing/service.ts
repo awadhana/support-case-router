@@ -128,12 +128,25 @@ export function routingService(deps: RoutingServiceDeps) {
     return count;
   }
 
-  /** Routes every case that has no decision yet, oldest first, so loads build up in order. */
+  /**
+   * Routes every case that has no decision yet, oldest first, so loads build up in order.
+   * A case that cannot be routed is logged and left NOT_ROUTED, so one case never stops the
+   * API from starting (#61, DL-37). Returns how many were routed.
+   */
   async function routeUnrouted(log: (message: string) => void = () => undefined): Promise<number> {
-    const ids = await store.unroutedCaseIds();
-    for (const id of ids) await routeCase(id);
-    if (ids.length > 0) log(`Routed ${String(ids.length)} case(s) that had no decision`);
-    return ids.length;
+    let routed = 0;
+    for (const id of await store.unroutedCaseIds()) {
+      try {
+        await routeCase(id);
+        routed += 1;
+      } catch (error) {
+        log(
+          `Could not route case ${id}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    if (routed > 0) log(`Routed ${String(routed)} case(s) that had no decision`);
+    return routed;
   }
 
   return { routeCase, routeUnrouted, resendMissingNotifications };
