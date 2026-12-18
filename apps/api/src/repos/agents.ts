@@ -18,7 +18,7 @@ export interface AgentRepo {
 }
 
 const COLUMNS = `agent_id, email, name, toString(level) AS level, region, time_zone, severities,
-  skills, weekly_hours, data_flags, toString(updated_at) AS updated_at, version, is_deleted`;
+  skills, weekly_hours, data_flags, updated_at, version, is_deleted`;
 
 type Raw = Omit<AgentRow, 'version' | 'is_deleted'> & {
   version: number | string;

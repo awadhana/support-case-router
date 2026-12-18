@@ -6,6 +6,8 @@ import type { ClickHouseProbe } from './clickhouse.js';
 import { errorBody, HttpError } from './http/errors.js';
 import { KeyedLock } from './http/lock.js';
 import { agentRepo } from './repos/agents.js';
+import { timeOffRepo } from './repos/time-off.js';
+import { registerTimeOffRoutes } from './time-off/routes.js';
 
 export interface AppDeps {
   clickhouse: ClickHouseProbe;
@@ -56,7 +58,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   if (deps.db !== undefined) {
     const lock = new KeyedLock();
     const clock = deps.clock ?? (() => DateTime.utc());
-    registerAgentRoutes(app, { agents: agentRepo(deps.db), lock, clock });
+    const agents = agentRepo(deps.db);
+    const timeOff = timeOffRepo(deps.db);
+    registerAgentRoutes(app, { agents, lock, clock });
+    registerTimeOffRoutes(app, { agents, timeOff, lock, clock });
   }
 
   return app;
