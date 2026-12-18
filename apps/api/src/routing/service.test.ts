@@ -2,7 +2,7 @@ import { DateTime } from 'luxon';
 import { describe, expect, it } from 'vitest';
 import type { AgentRow } from '../import/normalize.js';
 import type { AgentRepo } from '../repos/agents.js';
-import type { RoutingStore, StoredCase } from '../repos/routing.js';
+import type { RoutingStore, StoredCase, UnsentDecision } from '../repos/routing.js';
 import type { TimeOffRepo } from '../repos/time-off.js';
 import type { NotificationRow, OutgoingMessage } from '../notifications/notifier.js';
 import { routingConfig } from './config.js';
@@ -38,7 +38,7 @@ const s1: StoredCase = {
   created_at: '2027-03-14 00:00:00.000',
 };
 
-function fakes(opts: { failDecisionOnce?: boolean } = {}) {
+function fakes(opts: { failDecisionOnce?: boolean; unsent?: UnsentDecision[] } = {}) {
   const writes: { kind: string; token: string; rows: unknown[] }[] = [];
   let fail = opts.failDecisionOnce ?? false;
   const store: RoutingStore = {
@@ -49,6 +49,7 @@ function fakes(opts: { failDecisionOnce?: boolean } = {}) {
     accountCriticality: () => Promise.resolve(2),
     loads: () => Promise.resolve([]),
     unroutedCaseIds: () => Promise.resolve(['S1']),
+    decisionsMissingNotifications: () => Promise.resolve(opts.unsent ?? []),
     writeConfig: (hash) => {
       writes.push({ kind: 'config', token: hash, rows: [] });
       return Promise.resolve();
@@ -161,5 +162,83 @@ describe('routing service (#31)', () => {
     await service.routeCase('S1');
     expect(sent).toEqual([]);
     expect(writes.some((w) => w.kind === 'notifications')).toBe(false);
+  });
+});
+
+describe('re-sending notifications that were never stored (#60, DL-32)', () => {
+  const escalation: UnsentDecision = {
+    decision_id: '33333333-3333-4333-8333-333333333333',
+    case_id: 'S3',
+    criticality: 5,
+    severity: 1,
+    winner_agent_id: null,
+    winner_name: null,
+    summary: 'Escalated as urgent: no L2 agent and no L3 agent was eligible when the case arrived.',
+  };
+
+  it('re-sends an assignment exactly as it was first sent, with the same id', async () => {
+    const first = fakes();
+    const { decisionId, decision } = await first.service.routeCase('SEV2');
+    const stored = first.writes.at(-1)?.rows[0] as NotificationRow;
+
+    const logged: string[] = [];
+    const { service, writes, sent } = fakes({
+      unsent: [
+        {
+          decision_id: decisionId,
+          case_id: 'SEV2',
+          criticality: decision.criticality,
+          severity: decision.severity,
+          winner_agent_id: decision.winnerAgentId,
+          winner_name: "Liam O'Connor",
+          summary: decision.summary,
+        },
+      ],
+    });
+    expect(await service.resendMissingNotifications((m) => logged.push(m))).toBe(1);
+    expect(sent).toEqual(first.sent);
+    // The id travels in the message, so its receiver can tell the second one is a repeat.
+    expect(sent[0]?.payload.notificationId).toBe(stored.notification_id);
+    expect(writes).toEqual([
+      { kind: 'notifications', token: `notifications:${decisionId}`, rows: [stored] },
+    ]);
+    expect(logged).toEqual(['Re-sent 1 notification(s) that were never stored']);
+  });
+
+  it('re-sends an escalation to the channel, urgent for criticality 4-5', async () => {
+    const { service, writes, sent } = fakes({
+      unsent: [
+        escalation,
+        {
+          ...escalation,
+          decision_id: '44444444-4444-4444-8444-444444444444',
+          case_id: 'S4',
+          criticality: 3,
+        },
+      ],
+    });
+    expect(await service.resendMissingNotifications()).toBe(2);
+    expect(sent.map((m) => [m.channel, m.agentId, m.urgent, m.payload.caseId])).toEqual([
+      ['ESCALATION_CHANNEL', null, true, 'S3'],
+      ['ESCALATION_CHANNEL', null, false, 'S4'],
+    ]);
+    const stored = writes.map((w) => w.rows[0] as NotificationRow);
+    expect(sent.map((m) => m.payload.notificationId)).toEqual(stored.map((r) => r.notification_id));
+    expect(stored[0]?.notification_id).not.toBe(stored[1]?.notification_id);
+    expect(sent[0]?.payload).toEqual({
+      notificationId: stored[0]?.notification_id,
+      caseId: 'S3',
+      agentId: null,
+      agentName: null,
+      urgent: true,
+      summary: escalation.summary,
+    });
+  });
+
+  it('sends and logs nothing when every notified decision has its notification', async () => {
+    const logged: string[] = [];
+    const { service, writes, sent } = fakes();
+    expect(await service.resendMissingNotifications((m) => logged.push(m))).toBe(0);
+    expect([sent, writes, logged]).toEqual([[], [], []]);
   });
 });

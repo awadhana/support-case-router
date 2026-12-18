@@ -1,4 +1,4 @@
-import type { Decision, Notification } from '@scr/routing';
+import type { Notification } from '@scr/routing';
 import { toClickHouse } from '../http/time.js';
 import { uuidV5 } from '../import/uuid.js';
 import type { DateTime } from 'luxon';
@@ -20,6 +20,8 @@ export interface OutgoingMessage {
   agentId: string | null;
   urgent: boolean;
   payload: {
+    /** The same on every send of this notification, so its receiver can drop a repeat (DL-32). */
+    notificationId: string;
     caseId: string;
     agentId: string | null;
     agentName: string | null;
@@ -47,22 +49,38 @@ export function mockNotifier(log: (message: string) => void = () => undefined): 
   };
 }
 
-/** Sends every notification the engine asked for (DL-09) and returns the rows to store. */
+/** What one decision has to send. Built from a fresh decision, or from a stored one (DL-32). */
+export interface PendingNotifications {
+  decisionId: string;
+  caseId: string;
+  summary: string;
+  /** Name snapshot of the winning agent; null for an escalation. */
+  winnerName: string | null;
+  /** From the engine's rule (DL-09). */
+  notifications: readonly Notification[];
+}
+
+/**
+ * Sends every notification a decision asks for (DL-09) and returns the rows to store. The
+ * notification id depends only on the decision, the channel and the agent, so sending the
+ * same decision again gives the same id. It goes out in the message and is the row's id.
+ */
 export async function sendAll(
   notifier: Notifier,
-  decision: Decision,
-  decisionId: string,
+  pending: PendingNotifications,
   sentAt: DateTime,
 ): Promise<NotificationRow[]> {
+  const { decisionId } = pending;
   const rows: NotificationRow[] = [];
-  for (const n of decision.notifications) {
-    const agentName = decision.candidates.find((c) => c.agentId === n.agentId)?.agentName ?? null;
+  for (const n of pending.notifications) {
+    const id = uuidV5(`notification:${decisionId}:${n.channel}:${n.agentId ?? ''}`);
     const payload = {
-      caseId: decision.caseId,
+      notificationId: id,
+      caseId: pending.caseId,
       agentId: n.agentId,
-      agentName,
+      agentName: n.agentId === null ? null : pending.winnerName,
       urgent: n.urgent,
-      summary: decision.summary,
+      summary: pending.summary,
     };
     const status = await notifier.send({
       channel: n.channel,
@@ -71,9 +89,9 @@ export async function sendAll(
       payload,
     });
     rows.push({
-      notification_id: uuidV5(`notification:${decisionId}:${n.channel}:${n.agentId ?? ''}`),
+      notification_id: id,
       decision_id: decisionId,
-      case_id: decision.caseId,
+      case_id: pending.caseId,
       sent_at: toClickHouse(sentAt),
       channel: n.channel,
       agent_id: n.agentId,

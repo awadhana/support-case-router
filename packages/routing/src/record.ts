@@ -1,7 +1,10 @@
 import type { Candidate, CaseInput, DecisionStage, Level, Notification } from './types.js';
 
 /** Sev-1/2 assignment -> agent webhook; every escalation -> channel, urgent for criticality 4-5 (DL-09). */
-export function notificationsFor(kase: CaseInput, winnerAgentId: string | null): Notification[] {
+export function notificationsFor(
+  kase: Pick<CaseInput, 'criticality' | 'severity'>,
+  winnerAgentId: string | null,
+): Notification[] {
   if (winnerAgentId === null) {
     return [{ channel: 'ESCALATION_CHANNEL', agentId: null, urgent: kase.criticality >= 4 }];
   }

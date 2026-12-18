@@ -14,6 +14,18 @@ export interface StoredCase {
   created_at: string;
 }
 
+/** A stored decision that says it notified someone, but has no notification row (DL-32). */
+export interface UnsentDecision {
+  decision_id: string;
+  case_id: string;
+  criticality: number;
+  severity: number;
+  winner_agent_id: string | null;
+  /** Name snapshot from the winning candidate row; null for an escalation. */
+  winner_name: string | null;
+  summary: string;
+}
+
 export interface RoutingStore {
   getCase(caseId: string): Promise<StoredCase | undefined>;
   /** Live account criticality, or undefined when the account is missing or deleted. */
@@ -22,6 +34,8 @@ export interface RoutingStore {
   loads(agentIds: string[], now: string): Promise<AgentLoad[]>;
   /** Cases with no decision yet, oldest first (data-model.md, unrouted-cases query). */
   unroutedCaseIds(): Promise<string[]>;
+  /** Decisions marked notified with no stored notification, oldest first (DL-32). */
+  decisionsMissingNotifications(): Promise<UnsentDecision[]>;
   writeConfig(hash: string, json: string, createdAt: string): Promise<void>;
   /** Each write carries a deduplication token, so a retry after a crash adds nothing. */
   writeCandidates(rows: CandidateRow[], token: string): Promise<void>;
@@ -88,6 +102,24 @@ export function routingStore(client: ClickHouseClient): RoutingStore {
         {},
       );
       return found.map((r) => r.case_id);
+    },
+    async decisionsMissingNotifications() {
+      const result = await client.query({
+        query: `SELECT d.decision_id AS decision_id, d.case_id AS case_id,
+                       d.criticality AS criticality, d.severity AS severity,
+                       d.winner_agent_id AS winner_agent_id, w.agent_name AS winner_name,
+                       d.summary AS summary
+                FROM routing_decisions AS d
+                LEFT ANY JOIN (SELECT decision_id, agent_name FROM routing_candidates WHERE won) AS w
+                  ON w.decision_id = d.decision_id
+                WHERE d.notified
+                  AND d.decision_id NOT IN (SELECT decision_id FROM notifications)
+                ORDER BY d.decided_at, d.recorded_at, d.decision_id`,
+        format: 'JSONEachRow',
+        // Without this an escalation's missing winner would read as '' instead of null.
+        clickhouse_settings: { join_use_nulls: 1 },
+      });
+      return result.json<UnsentDecision>();
     },
     async writeConfig(hash, json, createdAt) {
       await insert(

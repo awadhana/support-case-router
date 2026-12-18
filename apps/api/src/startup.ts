@@ -18,8 +18,9 @@ import { seedOnce } from './seed/run.js';
 
 /**
  * Runs once after ClickHouse is reachable and before the API accepts requests:
- * migrations, the one-time raw export import, seed accounts and cases, then routing of
- * every case that has no decision yet, in received order (#31).
+ * migrations, the one-time raw export import, seed accounts and cases, then the two repairs
+ * after a crash: notifications that were never stored are sent again (#60, DL-32), and
+ * every case that has no decision yet is routed, in received order (#31).
  */
 export async function runStartupTasks(
   client: ClickHouseClient,
@@ -29,12 +30,14 @@ export async function runStartupTasks(
   await migrate(schemaMigrationsRepo(client), await loadMigrations(), log);
   await importRawExport(importRepo(client), await readRawFiles(), now, log);
   await seedOnce(seedRepo(client), await readSeed(), now, log);
-  await routingService({
+  const routing = routingService({
     agents: agentRepo(client),
     timeOff: timeOffRepo(client),
     store: routingStore(client),
     config: routingConfig(),
     notifier: mockNotifier(log),
     clock: () => DateTime.utc(),
-  }).routeUnrouted(log);
+  });
+  await routing.resendMissingNotifications(log);
+  await routing.routeUnrouted(log);
 }

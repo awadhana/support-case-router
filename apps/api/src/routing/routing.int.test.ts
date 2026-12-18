@@ -127,4 +127,127 @@ describe('routing service against ClickHouse (#31)', () => {
     ]);
     expect(new Set(rows.map((r) => r.status))).toEqual(new Set(['MOCKED']));
   });
+
+  it('re-sends notifications that were never stored, oldest first and once (#60, DL-32)', async () => {
+    // Three Sev-1 cases for S2's account (criticality 5). Each gets its decision but not its
+    // notification, as after a crash between the two writes:
+    //   N1, Wed 09:00 in Los Angeles: Carla is the only L2 on shift, so a webhook to her.
+    //   N2, Thu 12:00 in Tokyo: no L2 is on shift, so the L3 fallback finds Mei.
+    //   N3, Saturday: nobody is on shift, so an urgent escalation with no agent.
+    const lost = [
+      { case_id: 'N1', at: '2027-03-24 16:00:00.000' },
+      { case_id: 'N2', at: '2027-03-25 03:00:00.000' },
+      { case_id: 'N3', at: '2027-03-27 12:00:00.000' },
+    ];
+    const [s2] = await query<{ account_id: string }>(
+      'SELECT account_id FROM cases WHERE case_id = {id:String}',
+      { id: 'S2' },
+    );
+    await db.client.insert({
+      table: 'cases',
+      values: lost.map(({ case_id, at }) => ({
+        case_id,
+        account_id: s2?.account_id,
+        title: 'Notification lost in a crash',
+        severity: 1,
+        required_skills: ['replication'],
+        received_at: at,
+        created_at: at,
+      })),
+      format: 'JSONEachRow',
+    });
+    const real = routingStore(db.client);
+    const crashing: RoutingStore = {
+      ...real,
+      writeNotifications: () => Promise.reject(new Error('crash before the notification row')),
+    };
+    for (const { case_id } of lost) {
+      await expect(service(crashing).routeCase(case_id)).rejects.toThrow(
+        'crash before the notification row',
+      );
+    }
+    // The decisions are stored and marked notified, but nothing was recorded as sent.
+    const missing = await real.decisionsMissingNotifications();
+    expect(missing.map((d) => [d.case_id, d.criticality, d.severity, d.winner_name])).toEqual([
+      ['N1', 5, 1, 'Carla Mendes'],
+      ['N2', 5, 1, 'Mei Tanaka'],
+      ['N3', 5, 1, null],
+    ]);
+    expect(missing[2]?.winner_agent_id).toBeNull();
+
+    const logged: string[] = [];
+    expect(await service().resendMissingNotifications((m) => logged.push(m))).toBe(3);
+    expect(logged).toEqual(['Re-sent 3 notification(s) that were never stored']);
+    const stored = () =>
+      query<{
+        notification_id: string;
+        case_id: string;
+        decision_id: string;
+        channel: string;
+        agent_id: string | null;
+        urgent: boolean;
+        status: string;
+        payload: string;
+      }>(
+        `SELECT notification_id, case_id, decision_id, channel, agent_id, urgent, status, payload
+         FROM notifications WHERE case_id IN {ids:Array(String)} ORDER BY case_id`,
+        { ids: lost.map((c) => c.case_id) },
+      );
+    const rows = await stored();
+    expect(
+      rows.map((r) => [r.case_id, r.decision_id, r.channel, r.agent_id, r.urgent, r.status]),
+    ).toEqual([
+      [
+        'N1',
+        missing[0]?.decision_id,
+        'AGENT_WEBHOOK',
+        missing[0]?.winner_agent_id,
+        false,
+        'MOCKED',
+      ],
+      [
+        'N2',
+        missing[1]?.decision_id,
+        'AGENT_WEBHOOK',
+        missing[1]?.winner_agent_id,
+        false,
+        'MOCKED',
+      ],
+      ['N3', missing[2]?.decision_id, 'ESCALATION_CHANNEL', null, true, 'MOCKED'],
+    ]);
+    // The payload is the message as sent. It carries the notification id, which is how a
+    // receiver recognises a repeat.
+    expect(rows.map((r) => JSON.parse(r.payload) as unknown)).toEqual([
+      {
+        notificationId: rows[0]?.notification_id,
+        caseId: 'N1',
+        agentId: missing[0]?.winner_agent_id,
+        agentName: 'Carla Mendes',
+        urgent: false,
+        summary: missing[0]?.summary,
+      },
+      {
+        notificationId: rows[1]?.notification_id,
+        caseId: 'N2',
+        agentId: missing[1]?.winner_agent_id,
+        agentName: 'Mei Tanaka',
+        urgent: false,
+        summary: missing[1]?.summary,
+      },
+      {
+        notificationId: rows[2]?.notification_id,
+        caseId: 'N3',
+        agentId: null,
+        agentName: null,
+        urgent: true,
+        summary: missing[2]?.summary,
+      },
+    ]);
+    expect(new Set(rows.map((r) => r.notification_id)).size).toBe(3);
+
+    // The next start finds nothing left to send.
+    expect(await real.decisionsMissingNotifications()).toEqual([]);
+    expect(await service().resendMissingNotifications()).toBe(0);
+    expect(await stored()).toHaveLength(3);
+  });
 });
