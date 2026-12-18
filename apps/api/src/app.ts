@@ -1,18 +1,20 @@
+import type { ClickHouseClient } from '@clickhouse/client';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { DateTime } from 'luxon';
+import { registerAgentRoutes } from './agents/routes.js';
 import type { ClickHouseProbe } from './clickhouse.js';
+import { errorBody, HttpError } from './http/errors.js';
+import { KeyedLock } from './http/lock.js';
+import { agentRepo } from './repos/agents.js';
 
 export interface AppDeps {
   clickhouse: ClickHouseProbe;
+  /** When given, the data API routes are registered against this client. */
+  db?: ClickHouseClient;
+  /** Wall clock, for tests. */
+  clock?: () => DateTime;
   logger?: boolean;
 }
-
-interface ErrorBody {
-  error: { code: string; message: string; details?: unknown };
-}
-
-const errorBody = (code: string, message: string, details?: unknown): ErrorBody => ({
-  error: details === undefined ? { code, message } : { code, message, details },
-});
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   const app = Fastify({ logger: deps.logger ?? false });
@@ -24,11 +26,19 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   });
 
   app.setErrorHandler((error: { statusCode?: number; message: string }, request, reply) => {
+    if (error instanceof HttpError) {
+      return reply.code(error.statusCode).send(errorBody(error.code, error.message, error.details));
+    }
     const status = error.statusCode ?? 500;
     if (status >= 500) request.log.error(error);
     return reply
       .code(status)
-      .send(errorBody(status >= 500 ? 'INTERNAL' : 'BAD_REQUEST', error.message));
+      .send(
+        errorBody(
+          status >= 500 ? 'INTERNAL' : 'BAD_REQUEST',
+          status >= 500 ? 'Something went wrong' : error.message,
+        ),
+      );
   });
 
   app.get('/api/health', async (_request, reply) => {
@@ -42,6 +52,12 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     }
     return { status: 'ok', clickhouse: 'ok' };
   });
+
+  if (deps.db !== undefined) {
+    const lock = new KeyedLock();
+    const clock = deps.clock ?? (() => DateTime.utc());
+    registerAgentRoutes(app, { agents: agentRepo(deps.db), lock, clock });
+  }
 
   return app;
 }
