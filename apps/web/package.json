@@ -4,10 +4,13 @@
   "private": true,
   "description": "React manager UI",
   "type": "module",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
   }
 }
