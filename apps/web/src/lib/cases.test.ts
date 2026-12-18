@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   filterCases,
   filtersFromUrl,
-  formatUtc,
   toCaseBody,
   validateCaseForm,
   type CaseDto,
@@ -41,11 +40,6 @@ describe('case queue filters', () => {
       status: '',
       severity: 0,
     });
-  });
-
-  it('shows an instant in UTC and says so', () => {
-    expect(formatUtc('2027-03-17T15:30:00.000Z')).toBe('17 Mar 2027, 15:30 UTC');
-    expect(formatUtc('2027-03-17T23:30:00-05:00')).toBe('18 Mar 2027, 04:30 UTC');
   });
 });
 

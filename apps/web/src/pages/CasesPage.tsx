@@ -8,7 +8,8 @@ import { PageHeader } from '../components/PageHeader.js';
 import { EmptyState, QueryState } from '../components/States.js';
 import { Table } from '../components/Table.js';
 import { api } from '../lib/api.js';
-import { filterCases, filtersFromUrl, formatUtc, type CaseDto } from '../lib/cases.js';
+import { filterCases, filtersFromUrl, type CaseDto } from '../lib/cases.js';
+import { formatUtc } from '../lib/time.js';
 
 /** Who has the case: the owner, or in words why there is none. */
 function Owner({ kase }: { kase: CaseDto }) {

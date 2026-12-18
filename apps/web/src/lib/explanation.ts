@@ -47,10 +47,10 @@ const REASONS: Record<string, string> = {
   NOT_WORKING: 'Not working',
   ON_TIME_OFF: 'On time off',
   SEVERITY_NOT_ALLOWED: 'Severity not allowed',
-  EMEA_L1_SEV2_AFTER_15: 'EMEA L1, Sev-2 after 15:00',
+  EMEA_L1_SEV2_AFTER_15: 'No Sev-2 for EMEA L1 after 15:00',
 };
 
-/** An exclusion code (DL-16) in plain words; an unknown code is shown as it is. */
+/** An exclusion code (DL-16) in plain words, the same on chips and in sentences. */
 export const reasonLabel = (code: string): string => REASONS[code] ?? code;
 
 /**
@@ -74,6 +74,8 @@ export function splitCandidates(decision: DecisionDto): {
   };
 }
 
+const midSentence = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
+
 /** "1 of 3 L2 agents was eligible. The others were left out: not working (2)." */
 function filterSentence(rows: CandidateDto[], who: string): string {
   const eligible = rows.filter((c) => c.eligible).length;
@@ -82,7 +84,7 @@ function filterSentence(rows: CandidateDto[], who: string): string {
     for (const code of c.exclusionReasons) counts.set(code, (counts.get(code) ?? 0) + 1);
   }
   const reasons = [...counts]
-    .map(([code, n]) => `${reasonLabel(code).toLowerCase()} (${String(n)})`)
+    .map(([code, n]) => `${midSentence(reasonLabel(code))} (${String(n)})`)
     .join(', ');
   const head = `${String(eligible)} of ${String(rows.length)} ${who} ${eligible > 1 ? 'were' : 'was'} eligible.`;
   return reasons === '' ? head : `${head} The others were left out: ${reasons}.`;

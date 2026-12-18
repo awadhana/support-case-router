@@ -15,7 +15,8 @@ import { SkeletonRows } from '../components/Skeleton.js';
 import { EmptyState, ErrorState } from '../components/States.js';
 import { Table } from '../components/Table.js';
 import { api, ApiError } from '../lib/api.js';
-import { formatUtc } from '../lib/cases.js';
+import { useSkills } from '../lib/skills.js';
+import { formatLocalStamp, formatUtc } from '../lib/time.js';
 import {
   explainSteps,
   reasonLabel,
@@ -26,18 +27,18 @@ import {
 } from '../lib/explanation.js';
 
 /** "replication 4/5, backups 0/5": each required skill with the agent's proficiency. */
-const skillsText = (c: CandidateDto) =>
+const skillsText = (c: CandidateDto, label: (id: string) => string) =>
   Object.entries(c.skillBreakdown)
-    .map(([skill, level]) => `${skill} ${String(level)}/5`)
+    .map(([skill, level]) => `${label(skill)} ${String(level)}/5`)
     .join(', ');
 
 /** "Wed 2027-03-17 08:30 America/Los_Angeles" as time, then zone on its own line. */
 function LocalTime({ value }: { value: string }) {
-  const cut = value.lastIndexOf(' ');
+  const { time, zone } = formatLocalStamp(value);
   return (
     <>
-      <span className="whitespace-nowrap">{value.slice(0, cut)}</span>
-      <span className="block text-small text-ink-faint">{value.slice(cut + 1)}</span>
+      <span className="whitespace-nowrap">{time}</span>
+      <span className="block text-small text-ink-faint">{zone}</span>
     </>
   );
 }
@@ -45,6 +46,7 @@ function LocalTime({ value }: { value: string }) {
 function Candidates({ decision }: { decision: DecisionDto }) {
   const { ranked, excluded } = splitCandidates(decision);
   const [open, setOpen] = useState(false);
+  const { label } = useSkills();
   return (
     <Card title={`Agents considered (${String(ranked.length + excluded.length)})`} padded={false}>
       {ranked.length === 0 ? (
@@ -64,7 +66,7 @@ function Candidates({ decision }: { decision: DecisionDto }) {
               </td>
               <td>
                 {c.scorePercent}% {c.noSkillMatch && <Badge tone="warn">No skill match</Badge>}
-                <span className="block text-small text-ink-faint">{skillsText(c)}</span>
+                <span className="block text-small text-ink-faint">{skillsText(c, label)}</span>
               </td>
               <td>{c.assignments7d}</td>
               <td>
@@ -164,6 +166,7 @@ function Decision({ decision }: { decision: DecisionDto }) {
 /** #42: why a case went where it did, with the answer first. */
 export function CaseDetailPage() {
   const { id = '' } = useParams();
+  const { label } = useSkills();
   const query = useQuery({
     queryKey: ['explanation', id],
     queryFn: () => api.get<ExplanationDto>(`/api/cases/${encodeURIComponent(id)}/explanation`),
@@ -239,7 +242,7 @@ export function CaseDetailPage() {
           </p>
           <p className="mt-2 text-small text-ink-soft">
             {kase.account.name ?? 'Deleted account'} · received {formatUtc(kase.receivedAt)} · needs{' '}
-            {kase.requiredSkills.join(', ')}
+            {kase.requiredSkills.map(label).join(', ')}
           </p>
         </section>
         {latest !== undefined && <Decision decision={latest} />}

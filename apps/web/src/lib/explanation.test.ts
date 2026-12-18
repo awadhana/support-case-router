@@ -48,7 +48,7 @@ describe('routing explanation', () => {
       candidates: [
         cand('Carla', win),
         cand('Omar'),
-        cand('Arjun', { exclusionReasons: ['NOT_WORKING', 'ON_TIME_OFF'] }),
+        cand('Arjun', { exclusionReasons: ['NOT_WORKING', 'EMEA_L1_SEV2_AFTER_15'] }),
         cand('Ada', { exclusionReasons: ['WRONG_LEVEL', 'ON_TIME_OFF'] }),
       ],
     });
@@ -61,7 +61,7 @@ describe('routing explanation', () => {
     expect(texts(d)).toEqual([
       'The account has criticality 5.',
       'Criticality 4 to 5 goes to L2. Severity (Sev-1) never changes the level.',
-      '1 of 3 L2 agents was eligible. The others were left out: not working (2), on time off (1).',
+      '1 of 3 L2 agents was eligible. The others were left out: not working (2), no Sev-2 for EMEA L1 after 15:00 (1).',
       'Carla ranked first of 1 eligible agent, with a skill match of 80%.',
     ]);
   });
@@ -117,7 +117,7 @@ describe('routing explanation', () => {
       'Not working',
       'On time off',
       'Severity not allowed',
-      'EMEA L1, Sev-2 after 15:00',
+      'No Sev-2 for EMEA L1 after 15:00',
     ]);
   });
 });

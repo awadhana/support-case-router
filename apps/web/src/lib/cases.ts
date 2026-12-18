@@ -40,19 +40,6 @@ export const filterCases = (cases: CaseDto[], filters: CaseFilters): CaseDto[] =
       (filters.severity === 0 || c.severity === filters.severity),
   );
 
-const UTC = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'UTC',
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-});
-
-/** An instant as "17 Mar 2027, 15:30 UTC" (DL-38: times are UTC and say so). */
-export const formatUtc = (iso: string): string => `${UTC.format(new Date(iso))} UTC`;
-
 /** The new case form as the user fills it in. */
 export interface CaseForm {
   accountId: string;
