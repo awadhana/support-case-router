@@ -1,0 +1,13 @@
+{
+  "name": "@scr/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "React manager UI",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

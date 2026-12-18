@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+# Raw export is committed verbatim and never reformatted (see CLAUDE.md)
+seed/raw/
+# Markdown docs keep their hand-written tables
+*.md
