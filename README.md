@@ -94,5 +94,7 @@ npm run test:e2e
 - [Data model](docs/data-model.md): the ClickHouse tables, the analytics queries and the known limitations.
 - [Import report](docs/import-report.md): every change the importer made to the raw export, row by row.
 - [Scenario results](docs/scenario-results.md): S1 to S5 with their explanations.
+- [Design note](docs/design-note.md): the idea behind the system on half a page.
 - [AI log](docs/ai-log.md): how AI tools were used and how their output was checked.
+- [Retro](docs/retro.md): estimate against actual, what I would change, and the cut list.
 - [Backlog](backlog.md): the tasks behind the board, with estimates and acceptance criteria.
