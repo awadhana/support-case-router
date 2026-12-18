@@ -3,12 +3,12 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout.js';
 import { ToastProvider } from './components/Toast.js';
 import { ApiError } from './lib/api.js';
+import { CasesPage } from './pages/CasesPage.js';
 import { ComponentsPage } from './pages/ComponentsPage.js';
 import {
   AgentsPage,
   AvailabilityPage,
   CaseDetailPage,
-  CasesPage,
   ManagerPage,
   NewCasePage,
   NotFoundPage,

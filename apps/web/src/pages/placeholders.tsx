@@ -23,23 +23,6 @@ function Placeholder({ title, lead, hint }: { title: string; lead: string; hint:
   );
 }
 
-export const CasesPage = () => (
-  <>
-    <PageHeader title="Cases" lead="Who has each case, and why." />
-    <Card>
-      <EmptyState
-        title="This screen is not built yet"
-        hint="The case queue comes with task #41. It will list every case with its owner and outcome."
-        action={
-          <ButtonLink to="/components" variant="quiet">
-            See the shared components
-          </ButtonLink>
-        }
-      />
-    </Card>
-  </>
-);
-
 export const NewCasePage = () => (
   <Placeholder
     title="New case"
